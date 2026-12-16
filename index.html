@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FitNote</title>
+<meta name="description" content="FitNote: PT 상담 대화를 녹음해 음성 파일로 남기고, 받아 적은 대화로 오투짐 프로필 카드를 체크해 A4로 출력하는 상담 노트 앱.">
+<style>
+:root{color-scheme:light;
+--bg:#F4F6F8;--ink:#1E293B;--acc:#2563EB;--accd:#1D4ED8;--mute:#64748B;--line:#E2E8F0;
+--card:#FFFFFF;--field:#F8FAFC;--ai:#EFF6FF;--bar:#E2E8F0;--body:#CBD5E1;--soft:#DBEAFE}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR","Noto Sans CJK KR",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px;font-weight:500}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.chip:has(input:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.pri:active,.top .acts button.prt:active{background:var(--accd)}
+.dark{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+header{background:var(--card);color:var(--ink);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;padding-block:28px 22px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02em}
+.top p{margin:8px 0 0;font-size:16px;max-width:560px}
+.top .acts{display:flex;gap:8px;flex-wrap:wrap}
+.top .acts button{background:var(--card);color:var(--ink)}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;padding:24px 0 40px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.panel{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:20px;box-shadow:0 1px 2px rgba(30,41,59,.04)}
+.rec{position:sticky;top:16px;align-self:start;display:flex;flex-direction:column;gap:14px}
+@media(max-width:900px){.rec{position:static}}
+.mic{display:flex;align-items:center;gap:16px}
+#micBtn{width:84px;height:84px;border-radius:50%;background:var(--acc);border:0;color:#fff;display:grid;place-items:center;flex:none;padding:0}
+#micBtn svg{width:36px;height:36px}
+#micBtn.on{background:#DC2626;animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(224,53,43,.5)}70%{box-shadow:0 0 0 18px rgba(224,53,43,0)}100%{box-shadow:0 0 0 0 rgba(224,53,43,0)}}
+@media(prefers-reduced-motion:reduce){#micBtn.on{animation:none}}
+#timer{font:700 34px/1 Outfit,sans-serif;font-variant-numeric:tabular-nums}
+#micState{color:var(--mute);font-size:14px;margin-top:4px}
+.clip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--field)}
+.clip b{font-size:14px}.clip small{color:var(--mute);font-size:13px}
+.clip audio{width:100%;height:40px}
+.clip a,.clip button{font-size:14px;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}
+#clips{display:flex;flex-direction:column;gap:8px}
+#clips:empty{display:none}
+#partial{min-height:24px;color:var(--mute);font-style:italic;font-size:15px}
+label.t{font-weight:700;font-size:15px;display:block;margin-bottom:6px}
+textarea,input[type=text],input[type=date],input[type=search],select{width:100%;border:1px solid var(--line);background:var(--field);border-radius:10px;padding:10px 12px;font-size:16px}
+#transcript{min-height:260px;resize:vertical;line-height:1.7}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row button{flex:1 1 auto}
+.note{font-size:14px;color:var(--mute);margin:0}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.consent input{width:22px;height:22px;flex:none;margin-top:2px}
+#aiMsg{font-size:14px;min-height:20px;margin:0}
+.form{padding:0;overflow:hidden}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 20px}
+.card-h h2{font:700 26px/1 Outfit,"Noto Sans KR",sans-serif;margin:0;letter-spacing:.02em}
+.card-h .row button{flex:0 1 auto}
+#saveMsg{font-size:14px;color:var(--mute)}
+.blk{border-top:1px solid var(--line)}
+.blk h3{margin:0;background:var(--bar);font-size:15px;font-weight:700;text-align:center;padding:8px 12px}
+.blk .in{padding:14px 20px 18px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.cols>.blk{border-inline-end:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px 14px}
+.f{display:flex;flex-direction:column;gap:4px}
+.f.w{grid-column:1/-1}
+.f>label,.f>.lb{font-size:14px;color:var(--mute);font-weight:500}
+.f textarea{min-height:76px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:40px;cursor:pointer;font-size:15px;background:var(--field);user-select:none}
+.chip input{position:absolute;opacity:0;width:1px;height:1px}
+.chip:not(:has(input[type=file]))::before{content:"";width:16px;height:16px;border:2px solid var(--mute);border-radius:4px;flex:none}
+.chip.r::before{border-radius:50%}
+.chip:has(input:checked){background:var(--acc);color:#fff;border-color:var(--acc)}
+.chip:has(input:checked)::before{background:#fff;border-color:#fff;box-shadow:inset 0 0 0 3px var(--acc)}
+.ai,.chips.ai .chip:has(input:checked){box-shadow:0 0 0 2px var(--acc)}
+input.ai,textarea.ai,select.ai{background:var(--ai);border-color:var(--acc)}
+.etc{margin-top:8px}
+.pain{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:560px){.pain{grid-template-columns:minmax(0,1fr)}}
+.pain svg{width:100%;max-width:340px;display:block;margin:0 auto}
+.pain svg .bd{fill:var(--body)}
+.pain svg .sp{fill:var(--card);stroke:var(--mute);stroke-width:1.5;cursor:pointer}
+.pain svg .sp.on{fill:var(--acc);stroke:var(--acc)}
+.pain svg text{font:600 11px "Noto Sans KR",sans-serif;fill:var(--mute);text-anchor:middle}
+.hist{padding:0 0 56px}
+.hist h2{font-size:24px;margin:0 0 12px}
+#search{max-width:360px;margin-bottom:14px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.item{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card);text-align:start;display:flex;flex-direction:column;gap:4px;height:auto;min-height:44px}
+.item b{font-size:17px}
+.item small{color:var(--mute);font-size:13px}
+.item .st{align-self:flex-start;font-size:13px;font-weight:700;border-radius:6px;padding:1px 8px;background:var(--soft);color:var(--ink)}
+.item .st.ok{background:var(--acc);color:#fff}
+.item.cur{border-color:var(--acc);border-width:2px}
+.empty{color:var(--mute)}
+.top .acts button.prt{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+#printMsg{flex-basis:100%;text-align:end;font-size:14px;min-height:0;margin:0}
+#sheet{position:absolute;left:-10000px;top:0;width:794px;height:1123px;background:#fff;color:#1E293B;padding:34px 38px 26px;font:11px/1.45 "Noto Sans KR",sans-serif;display:flex;flex-direction:column;gap:10px;color-scheme:light;word-break:keep-all}
+#sheet h1{font:700 40px/1 Outfit,"Noto Sans KR",sans-serif;text-align:center;margin:0 0 2px;letter-spacing:.02em;color:#1E293B}
+#sheet .meta{text-align:end;font-size:11px;color:#64748B;margin-top:-6px}
+#sheet .bx{border:1.5px solid #1E293B}
+#sheet .hd{background:#E2E8F0;text-align:center;font-weight:700;font-size:12px;padding:4px;border-bottom:1px solid #1E293B}
+#sheet table{width:100%;border-collapse:collapse;font-size:12px}
+#sheet td{border-top:1px solid #1E293B;padding:6px 8px;height:30px}
+#sheet td.k{background:#E2E8F0;font-weight:700;text-align:center;width:72px;white-space:nowrap;border-inline:1px solid #1E293B}
+#sheet td.k:first-child{border-inline-start:0}
+#sheet .q4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#sheet .q4>div+div{border-inline-start:1px solid #1E293B}
+#sheet .ls{padding:7px 10px;display:flex;flex-direction:column;gap:3px;font-size:12px}
+#sheet .ls.two{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px}
+#sheet .cb{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+#sheet .cb i{display:inline-block;width:11px;height:11px;border:1.2px solid #1E293B;flex:none;position:relative}
+#sheet .cb.on i{background:#1E293B}
+#sheet .cb.on i::after{content:"";position:absolute;left:3px;top:0;width:3px;height:6px;border:solid #fff;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#sheet .cb.on{font-weight:700}
+#sheet .ls .cb{white-space:normal;align-items:flex-start}#sheet .ls .cb i{margin-top:3px}
+#sheet .inl{display:flex;flex-wrap:wrap;gap:4px 12px}
+#sheet u{text-decoration:none;border-bottom:1px solid #1E293B;padding:0 4px;min-width:40px;display:inline-block}
+#sheet .ex{padding:7px 10px;display:flex;flex-direction:column;gap:5px;font-size:12px}
+#sheet .ex b{margin-inline-end:6px}
+#sheet .bot{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0}
+#sheet .bot>div{display:flex;flex-direction:column;min-height:0}
+#sheet .bot>div+div{border-inline-start:1px solid #1E293B}
+#sheet .memo{flex:1;padding:7px 10px;overflow:hidden;font-size:10.5px;line-height:1.5;border-top:0}
+#sheet .memo p{margin:0 0 4px}
+#sheet .memo b{color:#1E293B}
+#sheet .fig{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px}
+#sheet .fig svg{width:100%;height:auto}
+#sheet .fig .pl{font-size:12px;font-weight:700;margin-top:4px;text-align:center}
+#sheet .logo{text-align:center;font:600 22px/1 Outfit,sans-serif;letter-spacing:.06em;color:#1E293B}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:22px;width:min(440px,92vw)}
+dialog::backdrop{background:rgba(11,23,38,.5)}
+#search{max-width:none}
+@page{size:A4;margin:0}
+@media print{
+ body{background:#fff}
+ body>*:not(#sheet){display:none!important}
+ #sheet{position:static;left:0;margin:0;width:210mm;height:296mm;padding:9mm 10mm 7mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+footer{background:var(--ink);color:var(--bg);font-size:14px;padding:18px 0}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap top">
+  <div>
+   <h1>Fit<span style="color:var(--acc)">Note</span></h1>
+   <p>오투짐 PT 상담 노트. 상담하면서 녹음 버튼만 누르세요. 음성 파일과 받아쓴 대화가 함께 남고, 대화 속 단어로 프로필 카드를 미리 체크해 줘요.</p>
+  </div>
+  <div class="acts">
+   <button id="newBtn" type="button">새 상담</button>
+   <button id="histBtn" type="button">상담 기록 보기</button>
+   <button id="bakBtn" type="button">백업</button>
+   <button id="printBtn" type="button" class="prt">출력 (A4)</button>
+   <p id="printMsg" aria-live="polite"></p>
+  </div>
+ </div>
+</header>
+
+<div class="wrap">
+<main>
+ <div class="panel rec">
+  <div class="mic">
+   <button id="micBtn" type="button" aria-label="녹음 시작">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+   </button>
+   <div>
+    <div id="timer">00:00</div>
+    <div id="micState">녹음 준비 중…</div>
+   </div>
+  </div>
+  <div id="partial" aria-live="polite"></div>
+  <div id="clips"></div>
+  <div>
+   <label class="t" for="transcript">대화 기록</label>
+   <textarea id="transcript" placeholder="녹음하면 여기에 대화가 적힙니다. 직접 입력하거나 다른 곳에서 받아 적은 내용을 붙여넣어도 됩니다."></textarea>
+  </div>
+  <label class="consent"><input type="checkbox" id="consent"> 고객에게 상담 내용 녹음·기록 동의를 받았습니다.</label>
+  <div class="row">
+   <button id="aiBtn" class="pri" type="button">대화에서 자동 체크</button>
+   <button id="clearTx" type="button">기록 지우기</button>
+  </div>
+  <p id="aiMsg" aria-live="polite"></p>
+  <p class="note">처음 녹음할 때 마이크 허용을 눌러 주세요. 휴대폰을 고객과 트레이너 사이에 두면 잘 들려요. 녹음 파일은 이 기기에 상담 기록과 함께 저장돼요.</p>
+ </div>
+
+ <div class="panel form">
+  <div class="card-h">
+   <h2>PROFILE CARD</h2>
+   <div class="row">
+    <span id="saveMsg"></span>
+    <button id="copyBtn" type="button">텍스트 복사</button>
+    <button id="delBtn" type="button" hidden>삭제</button>
+    <button id="saveBtn" class="pri" type="button">저장</button>
+   </div>
+  </div>
+  <form id="form" onsubmit="return false"></form>
+ </div>
+</main>
+
+<section class="hist" id="hist">
+ <h2>상담 기록</h2>
+ <form class="row" id="searchForm" role="search" style="margin-bottom:14px"><input id="search" type="search" placeholder="이름, 목적, 연락처로 찾기" style="margin:0;flex:1 1 220px"><button id="searchBtn" type="submit" class="pri" style="flex:0 0 auto">찾기</button></form>
+ <div id="list"><p class="empty">불러오는 중…</p></div>
+</section>
+</div>
+<div id="sheet" aria-hidden="true"></div>
+<footer><div class="wrap" id="foot"></div></footer>
+<dialog id="bak">
+ <h2 style="margin:0 0 8px;font-size:20px">백업</h2>
+ <p class="note" style="margin-bottom:14px">상담 기록은 이 휴대폰에만 있어요. 앱을 지우거나 폰을 바꾸면 사라지니 가끔 백업 파일을 만들어 두세요. 다른 폰에서 불러오면 기록이 합쳐져요. 녹음 파일은 용량이 커서 백업 파일에 들어가지 않으니, 필요한 녹음은 내려받아 두세요.</p>
+ <div class="row" style="flex-direction:column;align-items:stretch">
+  <button id="bakOut" type="button" class="pri">백업 파일 만들기</button>
+  <label class="chip" style="justify-content:center;border-radius:10px;min-height:44px;font-weight:500">백업 파일 불러오기<input id="bakIn" type="file" accept="application/json,.json"></label>
+ </div>
+ <p id="bakMsg" class="note" aria-live="polite" style="min-height:20px;margin:10px 0"></p>
+ <div class="row"><button id="bakClose" type="button">닫기</button></div>
+</dialog>
+
+<script src="capacitor.js"></script>
+<script>
+{
+/* [key,label,type,options,extra]  types: text area date sel chk radio */
+const PAIN=['목','어깨','가슴','등 위쪽','팔꿈치','손목','복부','허리','고관절','엉덩이','허벅지 뒤','무릎','종아리','발목'];
+const BLOCKS=[
+ {t:'PERSONAL INFORMATION',f:[['name','성명'],['gender','성별','sel',['','남','여']],['age','나이'],['phone','연락처'],['date','상담일','date'],['trainer','담당 트레이너'],
+   ['source','방문 경로','chk',['네이버 지도','네이버 블로그','인스타그램','당근','광고지·전단','현수막·간판','지인 소개','지나가다 방문','기존 회원 재등록'],'sourceEtc']]},
+ {row:[
+  {t:'운동 목적',f:[['purpose','','chk',['건강 유지','기초 체력 향상','다이어트(지방 감소)','근육량 증가','재활','바디프로필','체형 교정']]]},
+  {t:'본인의 체형',f:[['bodytype','','chk',['거북목','라운드 숄더','척추 측만','골반 불균형','어깨 불균형'],'bodytypeEtc']]},
+  {t:'목표 근육',f:[['muscles','','chk',['가슴','팔','어깨','엉덩이','등','하체','복부']]]},
+  {t:'운동 계획',f:[['days','주 몇 일'],['exTime','운동 시간'],['planEtc','기타']]}
+ ]},
+ {t:'운동 경험',f:[['weightExp','웨이트 트레이닝 경험 및 기간','radio',['없음','1개월 미만','6개월 미만','1년 미만','1년 이상']],['ptExp','PT(개인 트레이닝) 경험','radio',['무','유']],['ptExpDetail','PT 기간 및 횟수'],['otherExp','기타 운동 경험','area']]},
+ {t:'신체 활동 및 병력',f:[['disease','','chk',['심장 질환','고혈압','당뇨','천식','빈혈','갑상선','골절','골다공증','관절염','디스크 질환','요통','최근 수술'],'diseaseEtc']]},
+ {t:'통증 부위 체크',pain:1,f:[['pain','통증 부위','chk',PAIN],['painNote','통증 상세 (언제, 어떻게 아픈지)','area']]},
+ {t:'추가 정보',f:[['height','키(cm)'],['weight','체중(kg)'],['bodyfat','체지방률(%)'],['job','직업·활동량'],['sleep','수면'],['habit','음주·흡연'],['diet','식습관','area']]},
+ {t:'상담 정리',f:[['summary','상담 요약','area'],['ptPlan','희망 PT 횟수·기간'],['budget','예산·가격 반응'],['status','상담 결과','sel',['','등록 완료','고민 중','보류','미등록']],['concerns','망설이는 이유·우려사항','area'],['followup','다음 연락·후속 조치','area'],['memo','비고','area']]}
+];
+const ALLB=BLOCKS.flatMap(b=>b.row||[b]);
+const FIELDS=[];ALLB.forEach(b=>b.f.forEach(f=>{FIELDS.push(f);if(f[4])FIELDS.push([f[4],f[1]?f[1]+' 기타':'기타','text'])}));
+const TYPE=Object.fromEntries(FIELDS.map(f=>[f[0],f]));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+function fieldHtml([k,l,ty,x,etc]){
+ const id='f_'+k;let el;
+ if(ty==='area')el=`<textarea id="${id}" data-k="${k}"></textarea>`;
+ else if(ty==='sel')el=`<select id="${id}" data-k="${k}">${x.map(o=>`<option value="${o}">${o||'선택'}</option>`).join('')}</select>`;
+ else if(ty==='chk'||ty==='radio')el=`<div class="chips" id="${id}" role="group"${l?` aria-label="${l}"`:''}>${x.map(o=>`<label class="chip${ty==='radio'?' r':''}"><input type="${ty==='chk'?'checkbox':'radio'}" name="${k}" data-k="${k}" value="${o}">${o}</label>`).join('')}</div>`
+   +(etc?`<input class="etc" type="text" id="f_${etc}" data-k="${etc}" placeholder="기타 :" aria-label="${l||''} 기타">`:'');
+ else el=`<input id="${id}" data-k="${k}" type="${ty==='date'?'date':'text'}">`;
+ const wide=ty==='area'||ty==='chk'||ty==='radio';
+ return `<div class="f${wide?' w':''}">${l?(wide&&ty!=='area'?`<span class="lb">${l}</span>`:`<label for="${id}">${l}</label>`):''}${el}</div>`;
+}
+const SPOTS=[['목',75,44],['어깨',50,54],['어깨',100,54],['가슴',75,70],['팔꿈치',36,104],['팔꿈치',114,104],['손목',29,150],['손목',121,150],['복부',75,104],['고관절',62,136],['고관절',88,136],['무릎',61,192],['무릎',89,192],['발목',59,238],['발목',91,238],
+ ['목',225,44],['어깨',200,54],['어깨',250,54],['등 위쪽',225,74],['허리',225,114],['엉덩이',212,138],['엉덩이',238,138],['허벅지 뒤',211,166],['허벅지 뒤',239,166],['무릎',211,194],['무릎',239,194],['종아리',210,216],['종아리',240,216],['발목',209,240],['발목',241,240]];
+const fig=cx=>`<circle class="bd" cx="${cx}" cy="24" r="14"/><rect class="bd" x="${cx-8}" y="36" width="16" height="12"/><rect class="bd" x="${cx-26}" y="46" width="52" height="88" rx="14"/>
+ <path class="bd" d="M${cx-26} 50 L${cx-44} 104 L${cx-50} 156 L${cx-42} 158 L${cx-34} 108 L${cx-18} 66Z M${cx+26} 50 L${cx+44} 104 L${cx+50} 156 L${cx+42} 158 L${cx+34} 108 L${cx+18} 66Z"/>
+ <path class="bd" d="M${cx-24} 124 L${cx-2} 124 L${cx-6} 196 L${cx-10} 248 L${cx-22} 248 L${cx-20} 196Z M${cx+24} 124 L${cx+2} 124 L${cx+6} 196 L${cx+10} 248 L${cx+22} 248 L${cx+20} 196Z"/>`;
+const painSvg=`<svg viewBox="0 0 300 272" role="img" aria-label="통증 부위 그림, 점을 눌러 선택">${fig(75)}${fig(225)}
+ ${SPOTS.map(([n,x,y])=>`<circle class="sp" data-p="${n}" cx="${x}" cy="${y}" r="7"><title>${n}</title></circle>`).join('')}
+ <text x="75" y="268">앞</text><text x="225" y="268">뒤</text></svg>`;
+
+const blk=b=>`<div class="blk"><h3>${b.t}</h3><div class="in">${b.pain?`<div class="pain">${painSvg}<div class="grid">${b.f.map(fieldHtml).join('')}</div></div>`:`<div class="grid">${b.f.map(fieldHtml).join('')}</div>`}</div></div>`;
+$('form').innerHTML=BLOCKS.map(b=>b.row?`<div class="cols">${b.row.map(blk).join('')}</div>`:blk(b)).join('');
+
+function getVal(k){const [,,ty]=TYPE[k];
+ if(ty==='chk')return [...document.querySelectorAll(`input[name="${k}"]:checked`)].map(i=>i.value);
+ if(ty==='radio')return document.querySelector(`input[name="${k}"]:checked`)?.value||'';
+ return $('f_'+k).value.trim()}
+function setVal(k,v){const [,,ty]=TYPE[k];
+ if(ty==='chk'){const a=Array.isArray(v)?v:[];document.querySelectorAll(`input[name="${k}"]`).forEach(i=>i.checked=a.includes(i.value))}
+ else if(ty==='radio')document.querySelectorAll(`input[name="${k}"]`).forEach(i=>i.checked=i.value===v);
+ else $('f_'+k).value=typeof v==='string'?v:''}
+const isEmpty=v=>Array.isArray(v)?!v.length:!v;
+const syncPain=()=>{const p=getVal('pain');document.querySelectorAll('.sp').forEach(c=>c.classList.toggle('on',p.includes(c.dataset.p)))};
+
+let curId=null,touched=new Set(),records=[],dirty=false;
+const getForm=()=>Object.fromEntries(FIELDS.map(([k])=>[k,getVal(k)]));
+function setForm(o){o={...(o||{})};
+ if(typeof o.source==='string'){o.sourceEtc=o.sourceEtc||o.source;o.source=[]}
+ FIELDS.forEach(([k])=>setVal(k,o[k]));syncPain()}
+const snapshot=()=>({fields:getForm(),transcript:$('transcript').value,consent:$('consent').checked});
+
+let audioId=null;
+function loadInto(r){
+ setForm(r?.fields);$('transcript').value=r?.transcript||'';$('consent').checked=!!r?.consent;
+ if(!$('f_date').value)$('f_date').value=today();
+ curId=r?.id||null;
+ touched=new Set(r?.touched||Object.entries(r?.fields||{}).filter(([,v])=>!isEmpty(v)).map(([k])=>k));
+ $('delBtn').hidden=!(r&&r.updatedAt);audioId=r?.id||null;setTimeout(renderClips);dirty=false;$('saveMsg').textContent=curId?'저장된 상담을 불러왔어요':'';$('aiMsg').textContent='';renderList();
+}
+
+/* draft autosave */
+const DK='o2gym-draft-v1';
+function saveDraft(){try{localStorage.setItem(DK,JSON.stringify({...snapshot(),id:curId,touched:[...touched]}))}catch(e){}}
+let dt;function markDirty(){dirty=true;$('saveMsg').textContent='저장 안 됨';clearTimeout(dt);dt=setTimeout(saveDraft,600)}
+function onEdit(e){const k=e.target.dataset.k;if(k){touched.add(k);e.target.classList.remove('ai');e.target.closest('.chips')?.classList.remove('ai')}if(k==='pain')syncPain();markDirty()}
+$('form').addEventListener('input',onEdit);$('form').addEventListener('change',e=>{if(e.target.type==='checkbox'||e.target.type==='radio')onEdit(e)});
+$('form').addEventListener('click',e=>{const c=e.target.closest('.sp');if(!c)return;
+ const i=document.querySelector(`input[name="pain"][value="${c.dataset.p}"]`);i.checked=!i.checked;i.dispatchEvent(new Event('change',{bubbles:true}))});
+document.addEventListener('pointerdown',e=>{const l=e.target.closest('.chip.r');if(l){const i=l.querySelector('input');i.dataset.was=i.checked?'1':''}},true);
+$('form').addEventListener('click',e=>{const i=e.target;if(i.type!=='radio')return;if(i.dataset.was==='1'){i.checked=false;i.dataset.was='';onEdit({target:i})}else i.dataset.was='1'});
+$('transcript').addEventListener('input',markDirty);
+$('consent').addEventListener('change',markDirty);
+try{const d=JSON.parse(localStorage.getItem(DK)||'null');if(d){loadInto(d);if(d.fields)$('saveMsg').textContent='작성 중이던 내용을 불러왔어요'}else loadInto(null)}catch(e){loadInto(null)}
+
+/* native bridge */
+const CAP=window.Capacitor;const isNative=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
+const reg=n=>isNative?CAP.registerPlugin(n):null;
+const P={Preferences:reg('Preferences'),Filesystem:reg('Filesystem'),Share:reg('Share')};
+const N=reg('O2Native');
+
+/* speech recognition (Android, native) */
+let listening=false,t0=0,acc=0,tick;
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
+function setMic(on,msg){listening=on;$('micBtn').classList.toggle('on',on);$('micBtn').setAttribute('aria-label',on?'녹음 멈추기':'녹음 시작');
+ $('micState').textContent=msg||(on?'듣고 있어요. 다시 누르면 멈춥니다':'버튼을 눌러 녹음 시작');
+ clearInterval(tick);if(on){t0=Date.now();tick=setInterval(()=>$('timer').textContent=fmt(acc+(Date.now()-t0)/1000),500)}else if(t0){acc+=(Date.now()-t0)/1000;t0=0;$('timer').textContent=fmt(acc)}}
+function append(text){const ta=$('transcript');const v=ta.value.replace(/\s+$/,'');ta.value=(v?v+'\n':'')+text.trim();ta.scrollTop=ta.scrollHeight;markDirty()}
+/* audio file recording (kept on this device, IndexedDB) */
+let mrec=null,mstream=null,mchunks=[],mstart=0;
+const idb=(()=>{let p;return()=>p||(p=new Promise((ok,no)=>{const q=indexedDB.open('fitnote',1);q.onupgradeneeded=()=>{const st=q.result.createObjectStore('audio',{keyPath:'key',autoIncrement:true});st.createIndex('rid','rid')};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}))})();
+async function clipsOf(rid){if(!rid)return[];const db=await idb();return new Promise(ok=>{const q=db.transaction('audio').objectStore('audio').index('rid').getAll(rid);q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])})}
+async function clipPut(c){const db=await idb();return new Promise((ok,no)=>{const t=db.transaction('audio','readwrite');t.objectStore('audio').add(c);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+async function clipDel(key){const db=await idb();return new Promise(ok=>{const t=db.transaction('audio','readwrite');t.objectStore('audio').delete(key);t.oncomplete=ok;t.onerror=ok})}
+async function clipsDelAll(rid){for(const c of await clipsOf(rid))await clipDel(c.key)}
+let urls=[];
+async function renderClips(){
+ urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
+ let cs=[];try{cs=await clipsOf(audioId)}catch(e){}
+ const box=$('clips');
+ box.innerHTML=cs.map((c,i)=>{const u=URL.createObjectURL(c.blob);urls.push(u);const d=new Date(c.createdAt);const ext=(c.mime||'').includes('mp4')?'m4a':'webm';
+  const nm=`FitNote_${($('f_name').value||'상담').replace(/[\\/:*?"<>|\s]+/g,'_')}_${d.getMonth()+1}월${d.getDate()}일_${i+1}.${ext}`;
+  return `<div class="clip"><b>녹음 ${i+1}</b><small>${fmt(c.dur||0)} · ${d.getMonth()+1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</small>
+   <audio controls preload="metadata" src="${u}"></audio><a href="${u}" download="${esc(nm)}">내려받기</a><button type="button" data-del="${c.key}">삭제</button></div>`}).join('');
+}
+$('clips').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b)return;
+ if(!b.dataset.c){b.dataset.c=1;b.textContent='정말 삭제?';setTimeout(()=>{b.textContent='삭제';delete b.dataset.c},3000);return}
+ await clipDel(Number(b.dataset.del));renderClips()});
+async function startRecorder(){
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return false;
+ try{mstream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){return false}
+ if(!curId){curId=newId()}audioId=curId;saveDraft();
+ const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(t=>MediaRecorder.isTypeSupported?.(t))||'';
+ mrec=new MediaRecorder(mstream,mt?{mimeType:mt}:{});mchunks=[];mstart=Date.now();
+ mrec.ondataavailable=e=>{if(e.data&&e.data.size)mchunks.push(e.data)};
+ const rid=audioId;
+ mrec.onstop=async()=>{const blob=new Blob(mchunks,{type:mrec.mimeType||mt||'audio/webm'});mstream.getTracks().forEach(t=>t.stop());mstream=null;
+  if(blob.size>1000){try{await clipPut({rid,blob,mime:blob.type,createdAt:mstart,dur:(Date.now()-mstart)/1000});markDirty()}catch(e){$('micState').textContent='녹음 파일을 저장하지 못했어요. 저장 공간을 확인해 주세요.'}}
+  renderClips()};
+ mrec.start(1000);return true;
+}
+function stopRecorder(){try{if(mrec&&mrec.state!=='inactive')mrec.stop()}catch(e){}}
+
+/* speech-to-text: native on Android app, browser elsewhere */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let wrec=null;
+function startWebSR(){
+ wrec=new SR();wrec.lang='ko-KR';wrec.interimResults=true;wrec.continuous=!/Android/i.test(navigator.userAgent);
+ wrec.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal){if(r[0].transcript.trim())append(r[0].transcript)}else it+=r[0].transcript}$('partial').textContent=it};
+ wrec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')$('micState').textContent='받아쓰기가 허용되지 않았어요. 녹음 파일은 계속 저장돼요.';else if(e.error==='audio-capture')$('micState').textContent='이 기기에서는 녹음과 받아쓰기를 동시에 못 해요. 녹음 파일은 계속 저장돼요.'};
+ wrec.onend=()=>{$('partial').textContent='';if(listening&&wrec)try{wrec.start()}catch(_){}};
+ wrec.start();
+}
+if(N){
+ N.addListener('partial',d=>{$('partial').textContent=d.text||''});
+ N.addListener('final',d=>{$('partial').textContent='';if(d.text&&d.text.trim())append(d.text)});
+ N.addListener('error',d=>{const m={permission:'마이크 권한이 없어요. 휴대폰 설정 › 애플리케이션 › FitNote › 권한에서 마이크를 허용해 주세요.',unavailable:'이 휴대폰에서 음성 인식을 쓸 수 없어요. Google 앱이 설치되어 있는지 확인해 주세요.',network:'음성 인식에 인터넷 연결이 필요해요. 연결되면 자동으로 다시 들어요.'}[d.code];
+  if(d.code==='network'){$('micState').textContent=m;return}setMic(false,m||'녹음이 멈췄어요. 다시 눌러 주세요.')});
+}
+$('micState').textContent=(N||SR||window.MediaRecorder)?'버튼을 눌러 녹음 시작':'이 브라우저에서는 녹음할 수 없어요. 대화를 직접 입력해 주세요.';
+$('micBtn').addEventListener('click',async()=>{
+ if(listening){setMic(false);stopRecorder();try{if(N)await N.stopListening();else if(wrec){const w=wrec;wrec=null;w.stop()}}catch(_){}return}
+ if(N){try{await N.startListening({language:'ko-KR'});setMic(true)}catch(e){setMic(false,/permission/i.test(e?.message||'')?'마이크 사용을 허용해야 녹음할 수 있어요.':'녹음을 시작하지 못했어요. 다시 눌러 주세요.')}return}
+ // 마이크 권한을 한 번만 묻도록: 녹음(getUserMedia)으로 먼저 허락을 받고, 그 다음 받아쓰기를 시작
+ const ok=await startRecorder();
+ setMic(true);
+ if(SR){try{startWebSR()}catch(_){}}
+ if(!ok)$('micState').textContent=SR?'녹음 파일은 저장할 수 없고 받아쓰기만 해요. 마이크 권한을 확인해 주세요.':'마이크를 쓸 수 없어요. 권한을 확인해 주세요.';
+});
+
+$('clearTx').addEventListener('click',e=>{
+ const b=e.currentTarget;if(b.dataset.c){$('transcript').value='';acc=0;$('timer').textContent='00:00';markDirty();b.textContent='기록 지우기';delete b.dataset.c;return}
+ b.dataset.c=1;b.textContent='정말 지울까요?';setTimeout(()=>{b.textContent='기록 지우기';delete b.dataset.c},3000)});
+
+/* keyword auto-check (no internet, no cost) */
+const SYN={
+ source:{'네이버 지도':['네이버 지도','네이버지도','지도 보고','지도에서','플레이스'],'네이버 블로그':['블로그'],'인스타그램':['인스타'],'당근':['당근'],'광고지·전단':['전단','광고지','찌라시','팜플렛'],'현수막·간판':['현수막','간판'],'지인 소개':['소개로','소개받','친구가','지인'],'지나가다 방문':['지나가다','지나가면서','지나가는 길'],'기존 회원 재등록':['재등록','다시 등록','예전에 다녔']},
+ purpose:{'건강 유지':['건강 유지','건강 관리','건강하게'],'기초 체력 향상':['체력'],'다이어트(지방 감소)':['다이어트','살 빼','살을 빼','감량','뱃살','체지방'],'근육량 증가':['근육량','벌크','근육 키','근육을 키','근력'],'재활':['재활'],'바디프로필':['바디프로필','바프'],'체형 교정':['체형 교정','자세 교정','교정']},
+ bodytype:{'거북목':['거북목'],'라운드 숄더':['라운드 숄더','라운드숄더','어깨가 말','굽은 어깨'],'척추 측만':['측만'],'골반 불균형':['골반'],'어깨 불균형':['어깨 높이','어깨가 비대칭','어깨 불균형']},
+ muscles:{'가슴':['가슴'],'팔':['팔뚝','팔 라인','팔살','이두','삼두'],'어깨':['어깨 라인','어깨 넓','어깨를 키'],'엉덩이':['엉덩이','힙업','힙'],'등':['등 근육','등살','광배'],'하체':['하체','허벅지','다리 라인'],'복부':['복부','뱃살','복근','배 나온','아랫배']},
+ disease:{'심장 질환':['심장'],'고혈압':['고혈압','혈압'],'당뇨':['당뇨'],'천식':['천식'],'빈혈':['빈혈'],'갑상선':['갑상선'],'골절':['골절','부러'],'골다공증':['골다공증'],'관절염':['관절염'],'디스크 질환':['디스크'],'요통':['요통','허리 통증','허리가 아'],'최근 수술':['수술']},
+ pain:{'목':['목이 아','목 통증','목이 뻐근','목디스크'],'어깨':['어깨가 아','어깨 통증','오십견','어깨가 결'],'가슴':['가슴 통증'],'등 위쪽':['날개뼈','등이 아','등 통증'],'팔꿈치':['팔꿈치','엘보'],'손목':['손목'],'복부':['배가 아'],'허리':['허리가 아','허리 통증','허리 디스크','요통','허리가 안 좋'],'고관절':['고관절'],'엉덩이':['엉덩이가 아','골반 통증'],'허벅지 뒤':['햄스트링','허벅지 뒤'],'무릎':['무릎'],'종아리':['종아리'],'발목':['발목']},
+};
+const WEXP=[['1년 이상',/(\d+)\s*년\s*(넘게|이상|정도|째|동안)|몇 년/],['1년 미만',/(\d+|여덟|아홉|열)\s*개월/],['6개월 미만',/(두|세|네|다섯|[2-5])\s*(달|개월)/],['1개월 미만',/(\d+)\s*주\s*(정도|만|밖에)|한\s*달\s*(도|미만|안)/]];
+$('aiBtn').addEventListener('click',()=>{
+ const tx=$('transcript').value;
+ if(tx.trim().length<5){$('aiMsg').textContent='먼저 녹음하거나 대화를 입력해 주세요.';return}
+ const T=tx.replace(/\s+/g,' ');let n=0;
+ for(const [k,map] of Object.entries(SYN)){if(touched.has(k))continue;const cur=getVal(k);const add=Object.entries(map).filter(([o,ws])=>!cur.includes(o)&&ws.some(w=>T.includes(w))).map(([o])=>o);
+  if(add.length){setVal(k,[...cur,...add]);$('f_'+k).classList.add('ai');n+=add.length}}
+ const put=(k,v)=>{if(v&&!touched.has(k)&&!getVal(k)){setVal(k,v);$('f_'+k).classList.add('ai');n++}};
+ put('phone',(T.match(/01[016789][- ]?\d{3,4}[- ]?\d{4}/)||[])[0]?.replace(/[ ]/g,'-'));
+ put('age',(T.match(/(\d{2})\s*살|(\d{2})\s*세/)||[]).slice(1).find(Boolean));
+ put('days',(T.match(/(?:주|일주일에)\s*(\d)\s*(?:회|번|일)/)||[])[1]);
+ put('gender',/여자|여성|어머님|엄마예요|주부/.test(T)?'여':/남자|남성|아버님/.test(T)?'남':'');
+ if(!touched.has('ptExp')&&!getVal('ptExp')){if(/PT\s*(는|를)?\s*(처음|안 받아|안받아|받아본 적 없)/i.test(T))put('ptExp','무');else if(/PT\s*(받아|받았|해봤|해 봤)/i.test(T))put('ptExp','유')}
+ if(!touched.has('weightExp')&&!getVal('weightExp')){if(/(웨이트|헬스).{0,8}(처음|해본 적 없|안 해봤)/.test(T))put('weightExp','없음');else{const m=WEXP.find(([,re])=>re.test(T));if(m&&/(웨이트|헬스|운동)/.test(T))put('weightExp',m[0])}}
+ syncPain();
+ setTimeout(()=>document.querySelectorAll('.ai').forEach(e=>e.classList.remove('ai')),8000);
+ $('aiMsg').textContent=n?`${n}개를 미리 체크했어요. 주황색 테두리를 확인하고 틀린 건 고쳐 주세요.`:'대화에서 체크할 단어를 찾지 못했어요. 카드를 직접 체크해 주세요.';
+ if(n)markDirty();
+});
+
+/* A4 print sheet */
+const cbx=(on,t)=>`<span class="cb${on?' on':''}"><i></i>${esc(t)}</span>`;
+const list=(k,f,cls='')=>`<div class="ls ${cls}">${TYPE[k][3].map(o=>cbx((f[k]||[]).includes(o),o)).join('')}${TYPE[k][4]?cbx(!!f[TYPE[k][4]],'기타 : '+(f[TYPE[k][4]]||'')):''}</div>`;
+const figP=(cx,p)=>fig(cx).replace(/class="bd"/g,'fill="#CBD5E1"')+SPOTS.filter(s=>(cx<150?s[1]<150:s[1]>150)).map(([n,x,y])=>`<circle cx="${x}" cy="${y}" r="7" fill="${p.includes(n)?'#2563EB':'#ffffff'}" stroke="${p.includes(n)?'#2563EB':'#94A3B8'}" stroke-width="1.5"/>`).join('');
+function buildSheet(f){
+ const p=f.pain||[];
+ const memo=[['상담 요약',f.summary],['통증 상세',f.painNote],['신체',[f.height&&'키 '+f.height+'cm',f.weight&&'체중 '+f.weight+'kg',f.bodyfat&&'체지방 '+f.bodyfat+'%'].filter(Boolean).join(' · ')],
+  ['생활',[f.job,f.sleep&&'수면 '+f.sleep,f.habit,f.diet&&'식습관 '+f.diet].filter(Boolean).join(' · ')],
+  ['희망 PT',f.ptPlan],['예산',f.budget],['상담 결과',f.status],['망설이는 이유',f.concerns],['후속 조치',f.followup],['비고',f.memo]].filter(([,v])=>v);
+ return `<h1>PROFILE CARD</h1><div class="meta">상담일 ${esc(f.date||'')}${f.trainer?' · 담당 '+esc(f.trainer):''}</div>
+ <div class="bx"><div class="hd" style="border-bottom:0">PERSONAL INFORMATION</div><table>
+  <tr><td class="k">성명</td><td>${esc(f.name)}</td><td class="k">성별</td><td>${esc(f.gender)}</td><td class="k">나이</td><td>${esc(f.age)}</td><td class="k">연락처</td><td>${esc(f.phone)}</td></tr>
+  <tr><td class="k">방문 경로</td><td colspan="7"><div class="inl">${TYPE.source[3].map(o=>cbx((f.source||[]).includes(o),o)).join('')}${cbx(!!f.sourceEtc,'기타 : '+(f.sourceEtc||''))}</div></td></tr></table></div>
+ <div class="bx q4">
+  <div><div class="hd">운동 목적</div>${list('purpose',f)}</div>
+  <div><div class="hd">본인의 체형</div>${list('bodytype',f)}</div>
+  <div><div class="hd">목표 근육</div>${list('muscles',f)}</div>
+  <div><div class="hd">운동 계획</div><div class="ls">${cbx(!!f.days,'주 ( '+(f.days||'  ')+' )일')}${cbx(!!f.exTime,'운동 시간 : '+(f.exTime||''))}${cbx(!!f.planEtc,'기타 : '+(f.planEtc||''))}</div></div>
+ </div>
+ <div class="bx"><div class="hd">운동 경험</div><div class="ex">
+  <div class="inl"><b>■ 웨이트 트레이닝 경험 및 기간 :</b>${TYPE.weightExp[3].map(o=>cbx(f.weightExp===o,o)).join('')}</div>
+  <div class="inl"><b>■ PT(개인 트레이닝) 경험 :</b>${cbx(f.ptExp==='무','무')}${cbx(f.ptExp==='유','유')}<span>* 기간 및 횟수 : <u>${esc(f.ptExpDetail)}</u></span></div>
+  <div><b>■ 기타 운동 경험 :</b> ${esc(f.otherExp)}</div></div></div>
+ <div class="bx bot">
+  <div><div class="hd">신체 활동 및 병력</div>${list('disease',f,'two')}<div class="hd" style="border-top:1px solid #1E293B">비고</div>
+   <div class="memo">${memo.map(([k,v])=>`<p><b>${k}</b> ${esc(v)}</p>`).join('')}</div></div>
+  <div><div class="hd">통증 부위 체크</div><div class="fig"><svg viewBox="0 0 300 272" xmlns="http://www.w3.org/2000/svg">${figP(75,p)}${figP(225,p)}
+   <text x="75" y="268" font-size="12" text-anchor="middle" fill="#64748B">앞</text><text x="225" y="268" font-size="12" text-anchor="middle" fill="#64748B">뒤</text></svg>
+   <div class="pl">${p.length?esc(p.join(', ')):'통증 부위 없음'}</div></div></div>
+ </div>
+ <div class="logo">O₂GYM</div>`;
+}
+$('printBtn').addEventListener('click',async()=>{
+ $('sheet').innerHTML=buildSheet(getForm());
+ const f=getForm();
+ try{if(N)await N.print({name:'오투짐_프로필카드_'+(f.name||'고객')});else window.print();$('printMsg').textContent=''}
+ catch(e){$('printMsg').textContent='인쇄 창을 열지 못했어요.'}
+});
+
+/* copy */
+const show=v=>Array.isArray(v)?v.join(', '):v;
+$('copyBtn').addEventListener('click',async()=>{
+ const f=getForm();
+ const txt='[오투짐 PROFILE CARD]\n'+ALLB.map(b=>`\n■ ${b.t==='PERSONAL INFORMATION'?'개인 정보':b.t}\n`+b.f.map(([k,l,,,etc])=>{let v=show(f[k]);if(etc&&f[etc])v=(v?v+', ':'')+'기타: '+f[etc];if(k==='days'&&v)v='주 '+v+'일';return `- ${l||b.t}: ${v||'-'}`}).join('\n')).join('\n');
+ try{await navigator.clipboard.writeText(txt);$('saveMsg').textContent='복사했어요'}catch(e){$('saveMsg').textContent='복사하지 못했어요'}
+});
+
+/* storage: on this phone (Capacitor Preferences), fallback localStorage */
+const PR=P.Preferences||null;const RP='rec:';
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const store={
+ async all(){if(PR){const {keys}=await PR.keys();const out=[];for(const k of keys.filter(k=>k.startsWith(RP))){const {value}=await PR.get({key:k});try{out.push(JSON.parse(value))}catch(e){}}return out}
+  try{return JSON.parse(localStorage.getItem('o2gym-records-v1')||'[]')}catch(e){return[]}},
+ async put(r){if(PR)return PR.set({key:RP+r.id,value:JSON.stringify(r)});const a=(await store.all()).filter(x=>x.id!==r.id);a.unshift(r);localStorage.setItem('o2gym-records-v1',JSON.stringify(a))},
+ async del(id){if(PR)return PR.remove({key:RP+id});localStorage.setItem('o2gym-records-v1',JSON.stringify((await store.all()).filter(x=>x.id!==id)))}
+};
+async function loadList(){
+ try{records=(await store.all()).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))}catch(e){records=[]}
+ renderList();$('foot').textContent=`상담 기록 ${records.length}건이 이 휴대폰에만 저장되어 있어요. 폰을 바꾸기 전에는 백업 파일을 꼭 만들어 두세요.`;
+}
+function renderList(){
+ const q=$('search').value.trim().toLowerCase();
+ const pv=f=>show(f.purpose||'')||f.goal||'';
+ const rs=records.filter(r=>{const f=r.fields||{};return !q||[f.name,pv(f),f.phone,f.trainer,show(f.source||'')].join(' ').toLowerCase().includes(q)});
+ $('list').innerHTML=rs.length?rs.map(r=>{const f=r.fields||{};return `<button type="button" class="item${r.id===curId?' cur':''}" data-id="${esc(r.id)}">
+  ${f.status?`<span class="st${f.status==='등록 완료'?' ok':''}">${esc(f.status)}</span>`:''}
+  <b>${esc(f.name||'이름 없음')}</b><span>${esc(pv(f)||'목적 미기록')}</span>
+  <small>${esc(f.date||'')}${f.trainer?' · '+esc(f.trainer):''}${Array.isArray(f.source)&&f.source.length?' · '+esc(f.source.join(', ')):''}</small></button>`}).join('')
+  :`<p class="empty">${records.length?'찾는 상담이 없어요.':'아직 저장된 상담이 없어요. 카드를 작성하고 저장을 누르세요.'}</p>`;
+}
+$('search').addEventListener('input',renderList);
+$('searchForm').addEventListener('submit',e=>{e.preventDefault();renderList();const n=$('list').querySelectorAll('.item').length;$('foot').textContent=$('search').value.trim()?`'${$('search').value.trim()}' 검색 결과 ${n}건`:`상담 기록 ${records.length}건`;$('list').scrollIntoView({behavior:'smooth',block:'nearest'})});
+$('list').addEventListener('click',e=>{const b=e.target.closest('.item');if(!b)return;const r=records.find(x=>x.id===b.dataset.id);if(r){loadInto(r);saveDraft();window.scrollTo({top:0,behavior:'smooth'})}});
+$('histBtn').addEventListener('click',()=>$('hist').scrollIntoView({behavior:'smooth'}));
+
+$('newBtn').addEventListener('click',e=>{
+ const b=e.currentTarget;
+ if(dirty&&!b.dataset.c){b.dataset.c=1;b.textContent='저장 안 한 내용이 있어요. 새로 시작?';setTimeout(()=>{b.textContent='새 상담';delete b.dataset.c},3500);return}
+ b.textContent='새 상담';delete b.dataset.c;acc=0;$('timer').textContent='00:00';loadInto(null);saveDraft();
+});
+
+$('saveBtn').addEventListener('click',async()=>{
+ const s=snapshot();
+ if(!s.fields.name&&!s.transcript.trim()){$('saveMsg').textContent='이름이나 대화 내용을 먼저 입력해 주세요';return}
+ const now=Date.now();const old=records.find(r=>r.id===curId);
+ const id=curId||newId();
+ const rec={...s,id,touched:[...touched],createdAt:old?.createdAt||now,updatedAt:now};
+ const b=$('saveBtn');b.disabled=true;
+ try{await store.put(rec);curId=id;dirty=false;saveDraft();$('saveMsg').textContent='저장했어요';await loadList();$('delBtn').hidden=false}
+ catch(e){console.error(e);$('saveMsg').textContent='저장하지 못했어요. 다시 눌러 주세요.'}
+ finally{b.disabled=false}
+});
+$('delBtn').addEventListener('click',async e=>{
+ const b=e.currentTarget;if(!curId)return;
+ if(!b.dataset.c){b.dataset.c=1;b.textContent='정말 삭제?';setTimeout(()=>{b.textContent='삭제';delete b.dataset.c},3000);return}
+ delete b.dataset.c;b.textContent='삭제';
+ try{await store.del(curId);await clipsDelAll(curId).catch(()=>{});loadInto(null);saveDraft();await loadList();$('saveMsg').textContent='삭제했어요'}catch(_){$('saveMsg').textContent='삭제하지 못했어요'}
+});
+
+/* backup */
+$('bakBtn').addEventListener('click',()=>{$('bakMsg').textContent='';$('bak').showModal()});
+$('bakClose').addEventListener('click',()=>$('bak').close());
+$('bakOut').addEventListener('click',async()=>{
+ const d=new Date();const stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+ const data=JSON.stringify({app:'o2gym-note',version:1,exportedAt:Date.now(),records},null,1);
+ const name=`FitNote_상담기록_${stamp}_${records.length}건.json`;
+ try{
+  if(P.Filesystem&&P.Share){const w=await P.Filesystem.writeFile({path:name,data,directory:'CACHE',encoding:'utf8'});await P.Share.share({title:name,url:w.uri,dialogTitle:'백업 파일 보내기'});$('bakMsg').textContent='백업 파일을 만들었어요. 카톡 나에게 보내기나 구글 드라이브에 저장해 두세요.'}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;a.click();$('bakMsg').textContent='백업 파일을 저장했어요.'}
+ }catch(e){$('bakMsg').textContent=/cancel/i.test(e?.message||'')?'':'백업 파일을 만들지 못했어요.'}
+});
+$('bakIn').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const j=JSON.parse(await f.text());const rs=Array.isArray(j)?j:j.records;if(!Array.isArray(rs))throw 0;
+  let n=0;for(const r of rs){if(!r||!r.id||!/^[\w-]{4,40}$/.test(r.id))continue;const cur=records.find(x=>x.id===r.id);if(cur&&(cur.updatedAt||0)>=(r.updatedAt||0))continue;await store.put(r);n++}
+  await loadList();$('bakMsg').textContent=`${n}건을 불러왔어요.`}
+ catch(_){$('bakMsg').textContent='FitNote 백업 파일이 아니에요.'}
+});
+loadList();
+
+}
+</script>
+</body>
+</html>
