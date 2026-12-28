@@ -203,6 +203,10 @@ dialog.big{width:min(560px,calc(94vw / var(--z,1)));max-height:calc(88vh / var(-
 #sheet .hmid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;flex:1;min-height:0}
 #sheet .lines{flex:1;background:repeating-linear-gradient(#fff 0 27px,#CBD5E1 27px 28px);min-height:60px}
 #sheet .contact{display:flex;justify-content:space-between;font-size:12px;border-top:1px solid #CBD5E1;padding-top:8px}
+.req{color:#DC2626;font-weight:800;margin-inline-start:3px}
+.reqm{color:#DC2626;font-size:13px;font-weight:600}
+.f.bad input,.f.bad select{border-color:#DC2626!important;box-shadow:0 0 0 1px #DC2626}
+#saveMsg.err{color:#DC2626;font-weight:700}
 dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:22px;width:min(440px,92vw)}
 dialog::backdrop{background:rgba(11,23,38,.5)}
 #search{max-width:none}
@@ -394,6 +398,7 @@ function ensureMark(){
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 
+const REQ=['name','phone','date'];
 function fieldHtml([k,l,ty,x,etc]){
  const id='f_'+k;let el;
  if(ty==='pd')return '';
@@ -404,7 +409,9 @@ function fieldHtml([k,l,ty,x,etc]){
    +(etc?`<input class="etc" type="text" id="f_${etc}" data-k="${etc}" placeholder="기타 :" aria-label="${l||''} 기타">`:'');
  else el=`<input id="${id}" data-k="${k}" type="${ty==='date'?'date':'text'}">`;
  const wide=ty==='area'||ty==='chk'||ty==='radio';
- return `<div class="f${wide?' w':''}">${l?(wide&&ty!=='area'?`<span class="lb">${l}</span>`:`<label for="${id}">${l}</label>`):''}${el}</div>`;
+ const rq=REQ.includes(k)?'<span class="req" aria-hidden="true">*</span>':'';
+ if(rq)el=el.replace(/^<(input|select)/,'<$1 aria-required="true"');
+ return `<div class="f${wide?' w':''}">${l?(wide&&ty!=='area'?`<span class="lb">${l}${rq}</span>`:`<label for="${id}">${l}${rq}</label>`):''}${el}<small class="reqm" hidden>필수 항목이에요</small></div>`;
 }
 const SPOTS=[['목',75,44],['어깨',50,54],['어깨',100,54],['가슴',75,70],['팔꿈치',36,104],['팔꿈치',114,104],['손목',29,150],['손목',121,150],['복부',75,104],['고관절',62,136],['고관절',88,136],['무릎',61,192],['무릎',89,192],['발목',59,238],['발목',91,238],
  ['목',225,44],['어깨',200,54],['어깨',250,54],['등 위쪽',225,74],['허리',225,114],['엉덩이',212,138],['엉덩이',238,138],['허벅지 뒤',211,166],['허벅지 뒤',239,166],['무릎',211,194],['무릎',239,194],['종아리',210,216],['종아리',240,216],['발목',209,240],['발목',241,240]];
@@ -453,8 +460,8 @@ function loadInto(r){
 /* draft autosave */
 const DK='o2gym-draft-v1';
 function saveDraft(){try{localStorage.setItem(DK,JSON.stringify({...snapshot(),id:curId,touched:[...touched]}))}catch(e){}}
-let dt;function markDirty(){dirty=true;$('saveMsg').textContent='저장 안 됨';clearTimeout(dt);dt=setTimeout(saveDraft,600)}
-function onEdit(e){const k=e.target.dataset.k;if(k==='painDetail'&&e.target.value.trim()){const c=e.target.parentNode.querySelector('input[type=checkbox]');if(!c.checked){c.checked=true;touched.add('pain');syncPain()}}if(k){touched.add(k);e.target.classList.remove('ai');e.target.closest('.chips')?.classList.remove('ai')}if(k==='pain')syncPain();markDirty()}
+let dt;function markDirty(){dirty=true;$('saveMsg').classList.remove('err');$('saveMsg').textContent='저장 안 됨';clearTimeout(dt);dt=setTimeout(saveDraft,600)}
+function onEdit(e){const k=e.target.dataset.k;{const w=e.target.closest('.f.bad');if(w&&e.target.value&&e.target.value.trim()){w.classList.remove('bad');w.querySelector('.reqm').hidden=true}}if(k==='painDetail'&&e.target.value.trim()){const c=e.target.parentNode.querySelector('input[type=checkbox]');if(!c.checked){c.checked=true;touched.add('pain');syncPain()}}if(k){touched.add(k);e.target.classList.remove('ai');e.target.closest('.chips')?.classList.remove('ai')}if(k==='pain')syncPain();markDirty()}
 $('form').addEventListener('input',onEdit);$('form').addEventListener('change',e=>{if(e.target.type==='checkbox'||e.target.type==='radio')onEdit(e)});
 $('form').addEventListener('click',e=>{const c=e.target.closest('.sp');if(!c)return;
  const i=document.querySelector(`input[name="pain"][value="${c.dataset.p}"]`);i.checked=!i.checked;i.dispatchEvent(new Event('change',{bubbles:true}))});
@@ -775,7 +782,9 @@ $('newBtn').addEventListener('click',e=>{
 
 $('saveBtn').addEventListener('click',async()=>{
  const s=snapshot();
- if(!s.fields.name&&!s.transcript.trim()){$('saveMsg').textContent='이름이나 대화 내용을 먼저 입력해 주세요';return}
+ const miss=REQ.filter(k=>!s.fields[k]);document.querySelectorAll('.f.bad').forEach(e=>{e.classList.remove('bad');e.querySelector('.reqm').hidden=true});
+ $('saveMsg').classList.remove('err');
+ if(miss.length){$('saveMsg').classList.add('err');miss.forEach(k=>{const w=$('f_'+k).closest('.f');w.classList.add('bad');w.querySelector('.reqm').hidden=false});$('saveMsg').textContent='필수 항목(*)을 채워 주세요: '+miss.map(k=>TYPE[k][1]).join(', ');$('f_'+miss[0]).focus();$('f_'+miss[0]).scrollIntoView({block:'center',behavior:'smooth'});return}
  const now=Date.now();const old=records.find(r=>r.id===curId);
  const id=curId||newId();
  const rec={...s,id,touched:[...touched],createdAt:old?.createdAt||now,updatedAt:now};
