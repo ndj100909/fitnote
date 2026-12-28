@@ -177,6 +177,7 @@ dialog.big{width:min(560px,calc(94vw / var(--z,1)));max-height:calc(88vh / var(-
 #sheet .kv{width:100%;border-collapse:collapse;font-size:12px}
 #sheet .kv th{background:#F1F5F9;text-align:start;width:96px;padding:5px 9px;border:1px solid #CBD5E1;font-weight:700;vertical-align:top;white-space:nowrap}
 #sheet .kv td{border:1px solid #CBD5E1;padding:5px 9px;height:auto;vertical-align:top}
+#sheet .cd .gd{font-size:11.5px;line-height:1.55;margin:0;padding-inline-start:16px}#sheet .cd .gd li{margin:1px 0}
 #sheet .sec{font-weight:800;font-size:13px;margin:4px 0 -4px;color:#1E293B}
 #sheet .two2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:12px;flex:1;min-height:0}
 #sheet .two2 .figb{border:1px solid #CBD5E1;display:flex;flex-direction:column;align-items:center;padding:8px}
@@ -282,8 +283,8 @@ footer{background:var(--ink);color:var(--bg);font-size:14px;padding:18px 0}
  <p class="note" style="margin:0 0 12px">모두 A4 한 장으로 나와요.</p>
  <div class="opt" id="pfmt">
   <label><input type="radio" name="pf" value="card"><span><b>프로필 카드</b><small>지금까지 쓰던 상세 양식. 체크 항목과 통증 그림이 모두 들어가요.</small></span></label>
-  <label><input type="radio" name="pf" value="sum"><span><b>상담 요약지</b><small>트레이너용. 적은 내용만 표로 정리하고 상담 결과, 예산, 후속 조치까지 한눈에 봐요.</small></span></label>
-  <label><input type="radio" name="pf" value="hand"><span><b>회원 안내문</b><small>고객에게 드리는 운동 계획서. 목표, 운동 계획, 주의할 부위만 담고 예산이나 내부 메모는 빼요.</small></span></label>
+  <label><input type="radio" name="pf" value="sum"><span><b>상담 요약지</b><small>상담자(FC)가 담당 트레이너에게 넘기는 인계용. 적은 내용을 표로 정리하고 통증 양상, 상담 결과, 예산, 식단·홈트 가이드까지 한눈에 봐요.</small></span></label>
+  <label><input type="radio" name="pf" value="hand"><span><b>회원 안내문</b><small>고객에게 드리는 운동 계획서. 목표, 운동 계획, 주의할 부위, 식단과 집에서 할 운동을 담고 예산이나 내부 메모는 빼요.</small></span></label>
  </div>
  <p id="pdMsg" class="note" aria-live="polite" style="min-height:20px;margin:10px 0 0"></p>
  <div class="row" style="justify-content:flex-end;margin-top:8px"><button id="pdCancel" type="button">취소</button><button id="pdGo" type="button" class="pri">출력하기</button></div>
@@ -294,6 +295,7 @@ footer{background:var(--ink);color:var(--bg);font-size:14px;padding:18px 0}
  <h3>센터 정보</h3>
  <div class="fl"><label for="s_center">센터명</label><input type="text" id="s_center" maxlength="30" placeholder="예: 핏라이프 PT 스튜디오"><small class="note">화면 위쪽과 출력물에 들어가요.</small></div>
  <div class="fl"><label for="s_tel">센터 연락처</label><input type="tel" id="s_tel" maxlength="30" placeholder="예: 02-123-4567"><small class="note">회원 안내문 아래에 들어가요.</small></div>
+ <div class="fl"><label for="s_fc">기본 상담자(FC)</label><input type="text" id="s_fc" maxlength="20" placeholder="새 상담을 열면 자동으로 채워져요"></div>
  <div class="fl"><label for="s_trainer">기본 담당 트레이너</label><input type="text" id="s_trainer" maxlength="20" placeholder="새 상담을 열면 자동으로 채워져요"></div>
  <h3>테마 색상</h3>
  <div class="sw" id="s_theme" role="radiogroup" aria-label="테마 색상"></div>
@@ -328,7 +330,7 @@ footer{background:var(--ink);color:var(--bg);font-size:14px;padding:18px 0}
 /* [key,label,type,options,extra]  types: text area date sel chk radio */
 const PAIN=['목','어깨','가슴','등 위쪽','팔꿈치','손목','복부','허리','고관절','엉덩이','허벅지 뒤','무릎','종아리','발목'];
 const BLOCKS=[
- {t:'PERSONAL INFORMATION',f:[['name','성명'],['gender','성별','sel',['','남','여']],['age','나이'],['phone','연락처'],['date','상담일','date'],['trainer','담당 트레이너'],
+ {t:'PERSONAL INFORMATION',f:[['name','성명'],['gender','성별','sel',['','남','여']],['age','나이'],['phone','연락처'],['date','상담일','date'],['trainer','담당 트레이너'],['fc','상담자(FC)'],
    ['source','방문 경로','chk',['네이버 지도','네이버 블로그','인스타그램','당근','광고지·전단','현수막·간판','지인 소개','지나가다 방문','기존 회원 재등록'],'sourceEtc']]},
  {row:[
   {t:'운동 목적',f:[['purpose','','chk',['건강 유지','기초 체력 향상','다이어트(지방 감소)','근육량 증가','재활','바디프로필','체형 교정']]]},
@@ -337,10 +339,10 @@ const BLOCKS=[
   {t:'운동 계획',f:[['days','주 몇 일'],['exTime','운동 시간'],['planEtc','기타']]}
  ]},
  {t:'운동 경험',f:[['weightExp','웨이트 트레이닝 경험 및 기간','radio',['없음','1개월 미만','6개월 미만','1년 미만','1년 이상']],['ptExp','PT(개인 트레이닝) 경험','radio',['무','유']],['ptExpDetail','PT 기간 및 횟수'],['otherExp','기타 운동 경험','area']]},
- {t:'신체 활동 및 병력',f:[['disease','','chk',['심장 질환','고혈압','당뇨','천식','빈혈','갑상선','골절','골다공증','관절염','디스크 질환','요통','최근 수술'],'diseaseEtc']]},
- {t:'통증 부위 체크',pain:1,f:[['pain','통증 부위','chk',PAIN],['painNote','통증 상세 (언제, 어떻게 아픈지)','area']]},
+ {t:'신체 활동 및 병력',f:[['disease','','chk',['심장 질환','고혈압','당뇨','천식','빈혈','갑상선 항진증','갑상선 저하증','골절','골다공증','관절염','디스크 질환','요통','최근 수술'],'diseaseEtc']]},
+ {t:'통증 부위 체크',pain:1,f:[['pain','통증 부위','chk',PAIN],['painType','통증 양상 (언제, 어떻게 아픈지)','chk',['굽힐 때','젖힐 때','비틀 때','앉았다 일어날 때','계단 오르내릴 때','오래 앉아 있을 때','팔을 들 때','아침에 뻣뻣함','운동 후','저림·찌릿함','뻐근함','찌르는 통증']],['painNote','통증 상세 (말한 그대로 적기)','area']]},
  {t:'추가 정보',f:[['height','키(cm)'],['weight','체중(kg)'],['bodyfat','체지방률(%)'],['job','직업·활동량'],['sleep','수면'],['habit','음주·흡연'],['diet','식습관','area']]},
- {t:'상담 정리',f:[['summary','상담 요약','area'],['ptPlan','희망 PT 횟수·기간'],['budget','예산·가격 반응'],['status','상담 결과','sel',['','등록 완료','고민 중','보류','미등록']],['concerns','망설이는 이유·우려사항','area'],['followup','다음 연락·후속 조치','area'],['memo','비고','area']]}
+ {t:'상담 정리',f:[['summary','상담 요약','area'],['ptPlan','희망 PT 횟수·기간'],['budget','예산·가격 반응'],['status','상담 결과','sel',['','등록 완료','고민 중','보류','미등록']],['concerns','망설이는 이유·우려사항','area'],['followup','다음 연락·후속 조치','area'],['memo','비고','area'],['guide','식단·홈트 가이드 (트레이너 확인 후 회원에게 전달)','area']]}
 ];
 const ALLB=BLOCKS.flatMap(b=>b.row||[b]);
 const FIELDS=[];ALLB.forEach(b=>b.f.forEach(f=>{FIELDS.push(f);if(f[4])FIELDS.push([f[4],f[1]?f[1]+' 기타':'기타','text'])}));
@@ -355,7 +357,7 @@ const THEMES=[
  {n:'다크 모드',dark:1,v:{bg:'#0F172A',ink:'#E2E8F0',acc:'#3B82F6',accd:'#2563EB',mute:'#94A3B8',line:'#334155',card:'#1E293B',field:'#0F172A',ai:'#172554',bar:'#334155',body:'#475569',soft:'#1E3A8A'}}];
 const FONTS=[['작게',.9],['보통',1],['크게',1.12],['아주 크게',1.25]];
 const SK='fitnote-settings-v1';
-const SDEF={center:'',tel:'',trainer:'',theme:0,font:1,fmt:'card',ask:true,audio:true};
+const SDEF={center:'',tel:'',fc:'',trainer:'',theme:0,font:1,fmt:'card',ask:true,audio:true};
 let S={...SDEF};try{S={...SDEF,...JSON.parse(localStorage.getItem(SK)||'{}')}}catch(e){}
 function applySettings(){
  const t=THEMES[S.theme]||THEMES[0];const st=document.documentElement.style;
@@ -433,6 +435,7 @@ function loadInto(r){
  setForm(r?.fields);$('transcript').value=r?.transcript||'';$('consent').checked=!!r?.consent;
  if(!$('f_date').value)$('f_date').value=today();
  if(!r&&S.trainer&&!$('f_trainer').value)$('f_trainer').value=S.trainer;
+ if(!r&&S.fc&&!$('f_fc').value)$('f_fc').value=S.fc;
  curId=r?.id||null;
  touched=new Set(r?.touched||Object.entries(r?.fields||{}).filter(([,v])=>!isEmpty(v)).map(([k])=>k));
  $('delBtn').hidden=!(r&&r.updatedAt);audioId=r?.id||null;setTimeout(renderClips);dirty=false;$('saveMsg').textContent=curId?'저장된 상담을 불러왔어요':'';$('aiMsg').textContent='';renderList();
@@ -537,7 +540,8 @@ const SYN={
  purpose:{'건강 유지':['건강 유지','건강 관리','건강하게'],'기초 체력 향상':['체력'],'다이어트(지방 감소)':['다이어트','살 빼','살을 빼','감량','뱃살','체지방'],'근육량 증가':['근육량','벌크','근육 키','근육을 키','근력'],'재활':['재활'],'바디프로필':['바디프로필','바프'],'체형 교정':['체형 교정','자세 교정','교정']},
  bodytype:{'거북목':['거북목'],'라운드 숄더':['라운드 숄더','라운드숄더','어깨가 말','굽은 어깨'],'척추 측만':['측만'],'골반 불균형':['골반'],'어깨 불균형':['어깨 높이','어깨가 비대칭','어깨 불균형']},
  muscles:{'가슴':['가슴'],'팔':['팔뚝','팔 라인','팔살','이두','삼두'],'어깨':['어깨 라인','어깨 넓','어깨를 키'],'엉덩이':['엉덩이','힙업','힙'],'등':['등 근육','등살','광배'],'하체':['하체','허벅지','다리 라인'],'복부':['복부','뱃살','복근','배 나온','아랫배']},
- disease:{'심장 질환':['심장'],'고혈압':['고혈압','혈압'],'당뇨':['당뇨'],'천식':['천식'],'빈혈':['빈혈'],'갑상선':['갑상선'],'골절':['골절','부러'],'골다공증':['골다공증'],'관절염':['관절염'],'디스크 질환':['디스크'],'요통':['요통','허리 통증','허리가 아'],'최근 수술':['수술']},
+ disease:{'심장 질환':['심장'],'고혈압':['고혈압','혈압'],'당뇨':['당뇨'],'천식':['천식'],'빈혈':['빈혈'],'갑상선 항진증':['항진'],'갑상선 저하증':['갑상선 저하','저하증','기능 저하','기능저하'],'골절':['골절','부러'],'골다공증':['골다공증'],'관절염':['관절염'],'디스크 질환':['디스크'],'요통':['요통','허리 통증','허리가 아'],'최근 수술':['수술']},
+ painType:{'굽힐 때':['굽힐 때','굽히면','숙일 때','숙이면','허리를 굽','허리 숙'],'젖힐 때':['젖힐 때','젖히면','뒤로 젖'],'비틀 때':['비틀','돌릴 때','돌리면'],'앉았다 일어날 때':['일어날 때','앉았다 일어','쪼그려'],'계단 오르내릴 때':['계단'],'오래 앉아 있을 때':['오래 앉','앉아 있으면','앉아있으면'],'팔을 들 때':['팔을 들','팔 들','손을 올리','팔을 올리'],'아침에 뻣뻣함':['아침에'],'운동 후':['운동하고 나서','운동 후','운동하면 아'],'저림·찌릿함':['저려','저림','저리','찌릿'],'뻐근함':['뻐근','결려','결리'],'찌르는 통증':['찌르는','콕콕','쑤시']},
  pain:{'목':['목이 아','목 통증','목이 뻐근','목디스크'],'어깨':['어깨가 아','어깨 통증','오십견','어깨가 결'],'가슴':['가슴 통증'],'등 위쪽':['날개뼈','등이 아','등 통증'],'팔꿈치':['팔꿈치','엘보'],'손목':['손목'],'복부':['배가 아'],'허리':['허리가 아','허리 통증','허리 디스크','요통','허리가 안 좋'],'고관절':['고관절'],'엉덩이':['엉덩이가 아','골반 통증'],'허벅지 뒤':['햄스트링','허벅지 뒤'],'무릎':['무릎'],'종아리':['종아리'],'발목':['발목']},
 };
 const WEXP=[['1년 이상',/(\d+)\s*년\s*(넘게|이상|정도|째|동안)|몇 년/],['1년 미만',/(\d+|여덟|아홉|열)\s*개월/],['6개월 미만',/(두|세|네|다섯|[2-5])\s*(달|개월)/],['1개월 미만',/(\d+)\s*주\s*(정도|만|밖에)|한\s*달\s*(도|미만|안)/]];
@@ -555,12 +559,77 @@ $('aiBtn').addEventListener('click',()=>{
  if(!touched.has('ptExp')&&!getVal('ptExp')){if(/PT\s*(는|를)?\s*(처음|안 받아|안받아|받아본 적 없)/i.test(T))put('ptExp','무');else if(/PT\s*(받아|받았|해봤|해 봤)/i.test(T))put('ptExp','유')}
  if(!touched.has('weightExp')&&!getVal('weightExp')){if(/(웨이트|헬스).{0,8}(처음|해본 적 없|안 해봤)/.test(T))put('weightExp','없음');else{const m=WEXP.find(([,re])=>re.test(T));if(m&&/(웨이트|헬스|운동)/.test(T))put('weightExp',m[0])}}
  syncPain();
+ if(!touched.has('guide')&&!getVal('guide')&&n){setVal('guide',makeGuide(getForm()));$('f_guide').classList.add('ai')}
  setTimeout(()=>document.querySelectorAll('.ai').forEach(e=>e.classList.remove('ai')),8000);
- $('aiMsg').textContent=n?`${n}개를 미리 체크했어요. 주황색 테두리를 확인하고 틀린 건 고쳐 주세요.`:'대화에서 체크할 단어를 찾지 못했어요. 카드를 직접 체크해 주세요.';
+ $('aiMsg').textContent=n?`${n}개를 미리 체크했어요. 색이 바뀐 칸을 확인하고 틀린 건 고쳐 주세요.`:'대화에서 체크할 단어를 찾지 못했어요. 카드를 직접 체크해 주세요.';
  if(n)markDirty();
 });
 
+/* 식단·홈트 가이드: 상담 내용(키·체중·목표·체형·통증)을 바탕으로 트레이너가 확인할 초안 */
+const MED=['심장 질환','고혈압','당뇨','갑상선 항진증','갑상선 저하증','최근 수술','골다공증'];
+function makeGuide(f){
+ const has=(k,o)=>(f[k]||[]).includes(o);
+ const h=parseFloat(f.height),w=parseFloat(f.weight);
+ const bmi=h>100&&w>20?w/((h/100)**2):0;
+ const cat=!bmi?'':bmi<18.5?'저체중':bmi<23?'정상':bmi<25?'과체중':'비만';
+ const g=(a,b)=>w?` (약 ${Math.round(w*a)}~${Math.round(w*b)}g)`:'';
+ const D=[],E=[],C=[];
+ const med=(f.disease||[]).filter(x=>MED.includes(x));
+ if(bmi)D.push(`BMI ${bmi.toFixed(1)} · ${cat}${f.bodyfat?' · 체지방 '+f.bodyfat+'%':''}`);else D.push('키와 체중을 적으면 BMI에 맞춰 더 정확해져요.');
+ if(med.length){
+  D.push(`${med.join(', ')} 진단이 있어 식단은 병원(담당 의사·영양사)에서 받은 지침을 따르도록 안내해요.`);
+  D.push('회원에게 병원에서 들은 식사·운동 주의사항을 먼저 확인하고, 그 범위 안에서만 지도해요.');
+ }else if(cat==='저체중'){
+  if(has('purpose','다이어트(지방 감소)'))D.push('저체중이라 감량보다 근육과 체중을 늘리는 쪽을 권해요.');
+  D.push('체중 증가 식단: 세 끼에 간식 1~2번을 더해 지금보다 하루 300~500kcal 더 먹기.');
+  D.push('매끼 단백질(계란, 닭가슴살, 생선, 두부, 우유·요거트)과 밥·고구마 같은 탄수화물을 함께.');
+  D.push('견과류, 땅콩버터, 아보카도, 올리브유 같은 좋은 지방으로 칼로리 채우기.');
+  D.push('단백질은 체중 1kg당 1.6~2g'+g(1.6,2)+'. 운동 후 1시간 안에 단백질과 탄수화물 간식.');
+ }else if(cat==='비만'||cat==='과체중'||has('purpose','다이어트(지방 감소)')||has('purpose','바디프로필')){
+  D.push('감량 식단: 굶지 말고 하루 300~500kcal만 줄이기. 한 주에 0.5~1kg 감량이 목표.');
+  D.push('매끼 손바닥 크기 단백질, 채소를 먼저 먹고 밥은 현미·잡곡으로 양을 조금 줄이기.');
+  D.push('단 음료, 빵·면, 튀김, 야식, 술 줄이기. 물은 하루 1.5~2L.');
+  D.push('단백질은 체중 1kg당 1.2~1.6g'+g(1.2,1.6)+'으로 근육 손실 막기.');
+  if(has('purpose','바디프로필'))D.push('바디프로필: 촬영일에서 거꾸로 계산해 단계별 감량 계획 세우기.');
+ }else if(has('purpose','근육량 증가')){
+  D.push('근육 증가 식단: 평소보다 하루 200~300kcal 더, 단백질은 체중 1kg당 1.6~2g'+g(1.6,2)+'을 하루 4번쯤 나눠 먹기.');
+  D.push('운동 1~2시간 전과 운동 후에 탄수화물(밥, 바나나, 고구마)과 단백질 챙기기.');
+ }else{
+  D.push('균형 식단: 세 끼를 규칙적으로, 매끼 단백질·채소·잡곡을 함께.');
+  D.push('가공식품과 단 음료 줄이고 물은 하루 1.5~2L.');
+ }
+ if(/야식|폭식|배달|라면|과자|음료|술/.test(f.diet||''))D.push(`식습관 메모(${f.diet.trim()})에 맞춰 바꿀 것 한 가지부터 정하기.`);
+ const knee=has('pain','무릎'),back=has('pain','허리'),sh=has('pain','어깨'),wr=has('pain','손목');
+ const add=x=>{if(!E.includes(x))E.push(x)};
+ if((has('purpose','다이어트(지방 감소)')&&cat!=='저체중')||cat==='비만'||cat==='과체중'){add('빠르게 걷기 30분, 주 5일');add(knee?'의자에 앉았다 일어나기 10회 × 3세트 (얕게)':'맨몸 스쿼트 15회 × 3세트');add('플랭크 20~30초 × 3세트')}
+ if(has('purpose','근육량 증가')||has('purpose','기초 체력 향상')||cat==='저체중'){add(wr||sh?'벽 푸시업 12회 × 3세트':'푸시업(무릎 대고 해도 돼요) 10회 × 3세트');add(knee?'의자에 앉았다 일어나기 10회 × 3세트 (얕게)':'맨몸 스쿼트 15회 × 3세트');add('힙 브릿지 15회 × 3세트')}
+ if(has('bodytype','거북목')||has('pain','목'))add('턱 당기기 10회 × 3세트, 하루 2~3번');
+ if(has('bodytype','라운드 숄더')){add('벽 엔젤 10회 × 2세트');add('문틀 가슴 스트레칭 30초 × 2번')}
+ if(has('bodytype','골반 불균형')||has('bodytype','척추 측만')){add('힙 브릿지 15회 × 3세트');add('고관절 앞쪽 스트레칭 30초 × 2번')}
+ if(has('muscles','엉덩이'))add('클램쉘 15회 × 3세트');
+ if(has('muscles','복부')||back)add('데드버그 10회 × 3세트');
+ if(back)add('버드독 10회 × 3세트');
+ if(!E.length){add('빠르게 걷기 30분');add('맨몸 스쿼트 15회 × 3세트');add('힙 브릿지 15회 × 3세트')}
+ if(knee)C.push('무릎 통증: 깊은 스쿼트, 점프, 런지는 빼고 통증 없는 범위에서만.');
+ if(back)C.push('허리 통증'+(has('painType','굽힐 때')?'(굽힐 때 아픔)':'')+': 허리를 숙이는 동작, 윗몸일으키기, 숙여서 무거운 물건 들기 피하기.');
+ if(sh)C.push('어깨 통증: 팔을 머리 위로 드는 동작은 통증 없는 범위까지만.');
+ if(has('painType','저림·찌릿함'))C.push('저림이나 찌릿함이 있어 운동 전에 진료를 받아 보도록 권하기.');
+ C.push('통증이 심해지면 바로 멈추고 트레이너에게 알리기.');
+ return `[식단]\n${D.map(x=>'- '+x).join('\n')}\n[집에서 할 운동]\n${E.slice(0,6).map(x=>'- '+x).join('\n')}\n[주의]\n${C.map(x=>'- '+x).join('\n')}\n※ 상담 내용으로 만든 초안이에요. 트레이너가 확인하고 고친 뒤 회원에게 전달하세요.`;
+}
+{$('f_guide').style.minHeight='300px';const gl=$('f_guide').closest('.f');gl.insertAdjacentHTML('beforeend','<div class="row" style="margin-top:6px"><button id="guideBtn" type="button" class="pri">상담 내용으로 가이드 채우기</button><span id="guideMsg" class="note"></span></div>')}
+$('guideBtn').addEventListener('click',e=>{
+ const b=e.currentTarget,el=$('f_guide');
+ if(el.value.trim()&&!b.dataset.c){b.dataset.c=1;b.textContent='지금 내용을 새로 바꿀까요?';setTimeout(()=>{b.textContent='상담 내용으로 가이드 채우기';delete b.dataset.c},3500);return}
+ delete b.dataset.c;b.textContent='상담 내용으로 가이드 채우기';
+ el.value=makeGuide(getForm());touched.add('guide');el.classList.add('ai');setTimeout(()=>el.classList.remove('ai'),6000);markDirty();
+ $('guideMsg').textContent='초안을 채웠어요. 확인하고 고쳐 주세요.';
+});
+
 /* A4 print sheet */
+const J=v=>Array.isArray(v)?v.join(', '):(v||'');
+const gCompact=t=>{const G=guideParts(t);const ks=Object.keys(G).filter(k=>G[k].length);return ks.length?ks.map(k=>`<span style="display:block"><b>${esc(k||'가이드')}</b> ${esc(G[k].join(' · '))}</span>`).join(''):br(t)};
+const br=v=>esc(v||'').replace(/\n/g,'<br>');
 const cbx=(on,t)=>`<span class="cb${on?' on':''}"><i></i>${esc(t)}</span>`;
 const list=(k,f,cls='')=>`<div class="ls ${cls}">${TYPE[k][3].map(o=>cbx((f[k]||[]).includes(o),o)).join('')}${TYPE[k][4]?cbx(!!f[TYPE[k][4]],'기타 : '+(f[TYPE[k][4]]||'')):''}</div>`;
 const figFull=p=>`<svg viewBox="0 0 300 272" xmlns="http://www.w3.org/2000/svg">${figP(75,p)}${figP(225,p)}
@@ -569,10 +638,10 @@ const figFull=p=>`<svg viewBox="0 0 300 272" xmlns="http://www.w3.org/2000/svg">
 const figP=(cx,p)=>fig(cx).replace(/class="bd"/g,'fill="#CBD5E1"')+SPOTS.filter(s=>(cx<150?s[1]<150:s[1]>150)).map(([n,x,y])=>`<circle cx="${x}" cy="${y}" r="7" fill="${p.includes(n)?'#2563EB':'#ffffff'}" stroke="${p.includes(n)?'#2563EB':'#94A3B8'}" stroke-width="1.5"/>`).join('');
 function buildSheet(f){
  const p=f.pain||[];
- const memo=[['상담 요약',f.summary],['통증 상세',f.painNote],['신체',[f.height&&'키 '+f.height+'cm',f.weight&&'체중 '+f.weight+'kg',f.bodyfat&&'체지방 '+f.bodyfat+'%'].filter(Boolean).join(' · ')],
+ const memo=[['상담 요약',f.summary],['통증 양상',J(f.painType)],['통증 상세',f.painNote],['신체',[f.height&&'키 '+f.height+'cm',f.weight&&'체중 '+f.weight+'kg',f.bodyfat&&'체지방 '+f.bodyfat+'%'].filter(Boolean).join(' · ')],
   ['생활',[f.job,f.sleep&&'수면 '+f.sleep,f.habit,f.diet&&'식습관 '+f.diet].filter(Boolean).join(' · ')],
-  ['희망 PT',f.ptPlan],['예산',f.budget],['상담 결과',f.status],['망설이는 이유',f.concerns],['후속 조치',f.followup],['비고',f.memo]].filter(([,v])=>v);
- return `<h1>PROFILE CARD</h1><div class="meta">상담일 ${esc(f.date||'')}${f.trainer?' · 담당 '+esc(f.trainer):''}</div>
+  ['희망 PT',f.ptPlan],['예산',f.budget],['상담 결과',f.status],['망설이는 이유',f.concerns],['후속 조치',f.followup],['비고',f.memo],['식단·홈트',f.guide]].filter(([,v])=>v);
+ return `<h1>PROFILE CARD</h1><div class="meta">상담일 ${esc(f.date||'')}${f.fc?' · 상담 '+esc(f.fc):''}${f.trainer?' · 담당 '+esc(f.trainer):''}</div>
  <div class="bx"><div class="hd" style="border-bottom:0">PERSONAL INFORMATION</div><table>
   <tr><td class="k">성명</td><td>${esc(f.name)}</td><td class="k">성별</td><td>${esc(f.gender)}</td><td class="k">나이</td><td>${esc(f.age)}</td><td class="k">연락처</td><td>${esc(f.phone)}</td></tr>
   <tr><td class="k">방문 경로</td><td colspan="7"><div class="inl">${TYPE.source[3].map(o=>cbx((f.source||[]).includes(o),o)).join('')}${cbx(!!f.sourceEtc,'기타 : '+(f.sourceEtc||''))}</div></td></tr></table></div>
@@ -588,14 +657,13 @@ function buildSheet(f){
   <div><b>■ 기타 운동 경험 :</b> ${esc(f.otherExp)}</div></div></div>
  <div class="bx bot">
   <div><div class="hd">신체 활동 및 병력</div>${list('disease',f,'two')}<div class="hd" style="border-top:1px solid #1E293B">비고</div>
-   <div class="memo">${memo.map(([k,v])=>`<p><b>${k}</b> ${esc(v)}</p>`).join('')}</div></div>
+   <div class="memo">${memo.map(([k,v])=>`<p><b>${k}</b> ${k==='식단·홈트'?gCompact(v):esc(v)}</p>`).join('')}</div></div>
   <div><div class="hd">통증 부위 체크</div><div class="fig">${figFull(p)}
    <div class="pl">${p.length?esc(p.join(', ')):'통증 부위 없음'}</div></div></div>
  </div>
  <div class="logo">${esc(S.center||'FitNote')}</div>${WM()}`;
 }
-/* format B: 상담 요약지 (트레이너용) */
-const J=v=>Array.isArray(v)?v.join(', '):(v||'');
+/* format B: 상담 요약지 (상담자 FC → 담당 트레이너 인계용) */
 const withEtc=(f,k)=>{const e=TYPE[k][4];return [J(f[k]),e&&f[e]?'기타: '+f[e]:''].filter(Boolean).join(', ')};
 function buildSummary(f){
  const p=f.pain||[];
@@ -603,32 +671,34 @@ function buildSummary(f){
   ['운동 목적',withEtc(f,'purpose')],['체형',withEtc(f,'bodytype')],['목표 근육',withEtc(f,'muscles')],
   ['운동 계획',[f.days&&'주 '+f.days+'일',f.exTime,f.planEtc].filter(Boolean).join(' · ')],
   ['운동 경험',[f.weightExp&&'웨이트 '+f.weightExp,f.ptExp&&'PT '+f.ptExp+(f.ptExpDetail?' ('+f.ptExpDetail+')':''),f.otherExp].filter(Boolean).join(' · ')],
-  ['병력',withEtc(f,'disease')],['통증',[p.join(', '),f.painNote].filter(Boolean).join(' · ')],
+  ['병력',withEtc(f,'disease')],['통증',[p.join(', '),J(f.painType),f.painNote].filter(Boolean).join(' · ')],
   ['신체',[f.height&&'키 '+f.height+'cm',f.weight&&'체중 '+f.weight+'kg',f.bodyfat&&'체지방 '+f.bodyfat+'%'].filter(Boolean).join(' · ')],
   ['생활',[f.job,f.sleep&&'수면 '+f.sleep,f.habit,f.diet&&'식습관 '+f.diet].filter(Boolean).join(' · ')]];
  const res=[['상담 요약',f.summary],['희망 PT',f.ptPlan],['예산',f.budget],['상담 결과',f.status],['망설이는 이유',f.concerns],['후속 조치',f.followup],['메모',f.memo]];
- const tb=a=>`<table class="kv">${a.map(([k,v])=>`<tr><th>${k}</th><td>${esc(v||'')}</td></tr>`).join('')}</table>`;
- return `<div class="sh"><div><div class="c">${esc(S.center||'FitNote')}</div><h1>상담 요약지</h1></div>
-  <div class="r">상담일 ${esc(f.date||'')}<br>담당 ${esc(f.trainer||'')}</div></div>
+ const tb=a=>`<table class="kv">${a.map(([k,v])=>`<tr><th>${k}</th><td>${br(v)}</td></tr>`).join('')}</table>`;
+ return `<div class="sh"><div><div class="c">${esc(S.center||'FitNote')}</div><h1>상담 요약지</h1><div style="font-size:11px;color:#64748B">상담자(FC) → 담당 트레이너 인계용</div></div>
+  <div class="r">상담일 ${esc(f.date||'')}<br>상담자 ${esc(f.fc||'')}<br>담당 ${esc(f.trainer||'')}</div></div>
  <div class="sec">고객 정보</div>
  <div class="two2" style="flex:0 0 auto">${tb(rows)}<div class="figb">${figFull(p)}<div style="font-weight:700;font-size:12px;margin-top:4px">${p.length?esc(p.join(', ')):'통증 부위 없음'}</div></div></div>
  <div class="sec">상담 결과</div>
- <div style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:8px">${tb(res)}<div class="sec" style="margin:4px 0 0">추가 메모</div><div class="lines"></div></div>
- <div class="sign"><div>트레이너 <span>${esc(f.trainer||'')}</span></div><div>확인 <span></span></div></div>
+ <div style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:8px">${tb(res)}${f.guide?`<div class="sec" style="margin:4px 0 0">식단·홈트 가이드 (트레이너 확인용)</div><div style="border:1px solid #CBD5E1;padding:6px 9px;font-size:10.5px;line-height:1.5">${gCompact(f.guide)}</div>`:''}<div class="sec" style="margin:4px 0 0">추가 메모</div><div class="lines" style="min-height:28px"></div></div>
+ <div class="sign"><div>상담자(FC) <span>${esc(f.fc||'')}</span></div><div>담당 트레이너 확인 <span></span></div></div>
  ${WM()}`;
 }
 /* format C: 회원 안내문 (고객용 운동 계획서) */
+function guideParts(t){const o={};let cur='';for(const ln of String(t||'').split('\n')){const m=ln.match(/^\[(.+)\]\s*$/);if(m){cur=m[1];o[cur]=[];continue}if(!ln.trim()||/^※/.test(ln))continue;(o[cur]=o[cur]||[]).push(ln.replace(/^-\s*/,''))}return o}
 function buildHandout(f){
- const p=f.pain||[];
+ const p=f.pain||[];const G=guideParts(f.guide);const gl=a=>a&&a.length?`<ul class="gd">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p style="margin:0;color:#94A3B8;font-size:11.5px">트레이너와 함께 정해요</p>';
  const li=a=>a.filter(Boolean).length?`<ul>${a.filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p style="margin:0;color:#94A3B8">상담 후 함께 정해요</p>';
  const goals=[...(f.purpose||[]),f.purposeEtc,...((f.muscles||[]).length?['집중 부위: '+f.muscles.join(', ')]:[])];
  const plan=[f.days&&'주 '+f.days+'회 운동',f.exTime&&'운동 시간: '+f.exTime,f.ptPlan&&'PT: '+f.ptPlan,f.planEtc];
- const care=[...(p.length?['통증 부위: '+p.join(', ')]:[]),f.painNote,...((f.disease||[]).length?['건강 상태: '+f.disease.join(', ')]:[]),f.diseaseEtc];
+ const care=[...(p.length?['통증 부위: '+p.join(', ')]:[]),...((f.painType||[]).length?['아픈 때: '+f.painType.join(', ')]:[]),...(G['주의']||[]),...((f.disease||[]).length?['건강 상태: '+f.disease.join(', ')]:[]),f.diseaseEtc];
  return `<div class="hh"><div class="c">${esc(S.center||'FitNote')}</div><h1>${esc(f.name||'회원')}님의 운동 계획</h1><p>상담일 ${esc(f.date||'')}${f.trainer?' · 담당 트레이너 '+esc(f.trainer):''}</p></div>
  <div class="cards"><div class="cd"><h2>나의 목표</h2>${li(goals)}</div><div class="cd"><h2>운동 계획</h2>${li(plan)}</div></div>
  <div class="hmid"><div class="cd" style="display:flex;flex-direction:column"><h2>운동할 때 조심할 부분</h2>${li(care)}<p style="margin:8px 0 0;font-size:11px;color:#64748B">아프거나 불편하면 바로 트레이너에게 말해 주세요.</p></div>
   <div class="cd" style="display:flex;flex-direction:column;align-items:center"><h2 style="align-self:flex-start">통증 부위</h2>${figFull(p)}</div></div>
- <div class="cd full" style="display:flex;flex-direction:column;flex:0 0 220px"><h2>트레이너 한마디</h2><div style="font-size:12.5px;margin-bottom:6px">${esc(f.summary||'')}</div><div class="lines"></div></div>
+ <div class="cards"><div class="cd"><h2>식단 가이드</h2>${gl(G['식단']||(G['']&&!G['집에서 할 운동']?G['']:null))}</div><div class="cd"><h2>집에서 할 운동</h2>${gl(G['집에서 할 운동'])}</div></div>
+ <div class="cd full" style="display:flex;flex-direction:column;flex:0 0 130px"><h2>트레이너 한마디</h2><div style="font-size:12.5px;margin-bottom:6px">${esc(f.summary||'')}</div><div class="lines"></div></div>
  <div class="contact"><span>${esc(S.center||'')}</span><span>${S.tel?'문의 '+esc(S.tel):''}</span></div>
  ${WM()}`;
 }
@@ -730,13 +800,13 @@ $('s_theme').innerHTML=THEMES.map((t,i)=>`<label><input type="radio" name="s_the
 $('s_font').innerHTML=FONTS.map(([n],i)=>`<label><input type="radio" name="s_font" value="${i}">${n}</label>`).join('');
 $('s_about').innerHTML=`<b style="color:var(--ink)">FitNote</b> v1.3 웹 미리보기<br>상담 기록과 녹음은 이 기기에만 저장돼요. 서버로 보내지 않아요.<br><span id="s_mark"></span>`;
 function fillSettings(){
- $('s_center').value=S.center;$('s_tel').value=S.tel;$('s_trainer').value=S.trainer;$('s_fmt').value=S.fmt;$('s_ask').checked=S.ask;$('s_audio').checked=S.audio;
+ $('s_center').value=S.center;$('s_tel').value=S.tel;$('s_trainer').value=S.trainer;$('s_fc').value=S.fc;$('s_fmt').value=S.fmt;$('s_ask').checked=S.ask;$('s_audio').checked=S.audio;
  document.querySelector(`input[name="s_theme"][value="${S.theme}"]`).checked=true;document.querySelector(`input[name="s_font"][value="${S.font}"]`).checked=true;
  $('s_mark').textContent=`${_M} · ${_C}`;$('s_msg').textContent='';
 }
 $('setBtn').addEventListener('click',()=>{fillSettings();$('sdlg').showModal()});
 $('s_close').addEventListener('click',()=>$('sdlg').close());
-for(const k of ['center','tel','trainer'])$('s_'+k).addEventListener('input',e=>{S[k]=e.target.value.trim();saveSettings()});
+for(const k of ['center','tel','fc','trainer'])$('s_'+k).addEventListener('input',e=>{S[k]=e.target.value.trim();saveSettings()});
 $('s_fmt').addEventListener('change',e=>{S.fmt=e.target.value;saveSettings()});
 $('s_ask').addEventListener('change',e=>{S.ask=e.target.checked;saveSettings()});
 $('s_audio').addEventListener('change',e=>{S.audio=e.target.checked;saveSettings()});
