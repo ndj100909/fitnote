@@ -88,6 +88,11 @@ input.ai,textarea.ai,select.ai{background:var(--ai);border-color:var(--acc)}
 .pain svg .sp{fill:var(--card);stroke:var(--mute);stroke-width:1.5;cursor:pointer}
 .pain svg .sp.on{fill:var(--acc);stroke:var(--acc)}
 .pain svg text{font:600 11px "Noto Sans KR",sans-serif;fill:var(--mute);text-anchor:middle}
+.plist{display:grid;gap:6px}
+.pr{display:grid;grid-template-columns:118px minmax(0,1fr);gap:8px;align-items:center}
+.pr .chip{justify-content:flex-start;margin:0;white-space:nowrap}
+.pr input.pd{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:0 10px;width:100%}
+.pr:has(input:checked) input.pd{border-color:var(--acc);background:var(--card)}
 .pain svg .lr text{font:800 15px sans-serif;fill:var(--acc)}
 .hist{padding:0 0 56px}
 .hist h2{font-size:24px;margin:0 0 12px}
@@ -340,7 +345,7 @@ const BLOCKS=[
  ]},
  {t:'운동 경험',f:[['weightExp','웨이트 트레이닝 경험 및 기간','radio',['없음','1개월 미만','6개월 미만','1년 미만','1년 이상']],['ptExp','PT(개인 트레이닝) 경험','radio',['무','유']],['ptExpDetail','PT 기간 및 횟수'],['otherExp','기타 운동 경험','area']]},
  {t:'신체 활동 및 병력',f:[['disease','','chk',['심장 질환','고혈압','당뇨','천식','빈혈','갑상선 항진증','갑상선 저하증','골절','골다공증','관절염','디스크 질환','요통','최근 수술'],'diseaseEtc']]},
- {t:'통증 부위 체크',pain:1,f:[['pain','통증 부위','chk',PAIN],['painType','통증 양상 (언제, 어떻게 아픈지)','chk',['굽힐 때','젖힐 때','비틀 때','앉았다 일어날 때','계단 오르내릴 때','오래 앉아 있을 때','팔을 들 때','아침에 뻣뻣함','운동 후','저림·찌릿함','뻐근함','찌르는 통증']],['painNote','통증 상세 (말한 그대로 적기)','area']]},
+ {t:'통증 부위 체크',pain:1,f:[['pain','통증 부위와 양상','plist',PAIN],['painDetail','','pd'],['painNote','기타 통증 메모','area']]},
  {t:'추가 정보',f:[['height','키(cm)'],['weight','체중(kg)'],['bodyfat','체지방률(%)'],['job','직업·활동량'],['sleep','수면'],['habit','음주·흡연'],['diet','식습관','area']]},
  {t:'상담 정리',f:[['summary','상담 요약','area'],['ptPlan','희망 PT 횟수·기간'],['budget','예산·가격 반응'],['status','상담 결과','sel',['','등록 완료','고민 중','보류','미등록']],['concerns','망설이는 이유·우려사항','area'],['followup','다음 연락·후속 조치','area'],['memo','비고','area'],['guide','식단·홈트 가이드 (트레이너 확인 후 회원에게 전달)','area']]}
 ];
@@ -391,6 +396,8 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 
 function fieldHtml([k,l,ty,x,etc]){
  const id='f_'+k;let el;
+ if(ty==='pd')return '';
+ if(ty==='plist')return `<div class="f w"><span class="lb">${l}</span><p class="note" style="margin:0 0 6px">부위를 누르거나 오른쪽 칸에 어떻게 아픈지 적으면 체크돼요.</p><div class="plist" id="${id}" role="group" aria-label="${l}">${x.map(o=>`<div class="pr"><label class="chip"><input type="checkbox" name="${k}" data-k="${k}" value="${o}">${o}</label><input type="text" class="pd" data-pd="${o}" data-k="painDetail" aria-label="${o} 통증 양상" placeholder="어떻게 아픈지 (예: 굽힐 때 찌릿)"></div>`).join('')}</div></div>`;
  if(ty==='area')el=`<textarea id="${id}" data-k="${k}"></textarea>`;
  else if(ty==='sel')el=`<select id="${id}" data-k="${k}">${x.map(o=>`<option value="${o}">${o||'선택'}</option>`).join('')}</select>`;
  else if(ty==='chk'||ty==='radio')el=`<div class="chips" id="${id}" role="group"${l?` aria-label="${l}"`:''}>${x.map(o=>`<label class="chip${ty==='radio'?' r':''}"><input type="${ty==='chk'?'checkbox':'radio'}" name="${k}" data-k="${k}" value="${o}">${o}</label>`).join('')}</div>`
@@ -413,14 +420,16 @@ const blk=b=>`<div class="blk"><h3>${b.t}</h3><div class="in">${b.pain?`<div cla
 $('form').innerHTML=BLOCKS.map(b=>b.row?`<div class="cols">${b.row.map(blk).join('')}</div>`:blk(b)).join('');
 
 function getVal(k){const [,,ty]=TYPE[k];
- if(ty==='chk')return [...document.querySelectorAll(`input[name="${k}"]:checked`)].map(i=>i.value);
+ if(ty==='pd')return Object.fromEntries([...document.querySelectorAll('input.pd')].map(i=>[i.dataset.pd,i.value.trim()]).filter(([,v])=>v));
+ if(ty==='chk'||ty==='plist')return [...document.querySelectorAll(`input[name="${k}"]:checked`)].map(i=>i.value);
  if(ty==='radio')return document.querySelector(`input[name="${k}"]:checked`)?.value||'';
  return $('f_'+k).value.trim()}
 function setVal(k,v){const [,,ty]=TYPE[k];
- if(ty==='chk'){const a=Array.isArray(v)?v:[];document.querySelectorAll(`input[name="${k}"]`).forEach(i=>i.checked=a.includes(i.value))}
+ if(ty==='pd'){const o=v&&typeof v==='object'?v:{};document.querySelectorAll('input.pd').forEach(i=>i.value=o[i.dataset.pd]||'')}
+ else if(ty==='chk'||ty==='plist'){const a=Array.isArray(v)?v:[];document.querySelectorAll(`input[name="${k}"]`).forEach(i=>i.checked=a.includes(i.value))}
  else if(ty==='radio')document.querySelectorAll(`input[name="${k}"]`).forEach(i=>i.checked=i.value===v);
  else $('f_'+k).value=typeof v==='string'?v:''}
-const isEmpty=v=>Array.isArray(v)?!v.length:!v;
+const isEmpty=v=>Array.isArray(v)?!v.length:(v&&typeof v==='object')?!Object.keys(v).length:!v;
 const syncPain=()=>{const p=getVal('pain');document.querySelectorAll('.sp').forEach(c=>c.classList.toggle('on',p.includes(c.dataset.p)))};
 
 let curId=null,touched=new Set(),records=[],dirty=false;
@@ -445,7 +454,7 @@ function loadInto(r){
 const DK='o2gym-draft-v1';
 function saveDraft(){try{localStorage.setItem(DK,JSON.stringify({...snapshot(),id:curId,touched:[...touched]}))}catch(e){}}
 let dt;function markDirty(){dirty=true;$('saveMsg').textContent='저장 안 됨';clearTimeout(dt);dt=setTimeout(saveDraft,600)}
-function onEdit(e){const k=e.target.dataset.k;if(k){touched.add(k);e.target.classList.remove('ai');e.target.closest('.chips')?.classList.remove('ai')}if(k==='pain')syncPain();markDirty()}
+function onEdit(e){const k=e.target.dataset.k;if(k==='painDetail'&&e.target.value.trim()){const c=e.target.parentNode.querySelector('input[type=checkbox]');if(!c.checked){c.checked=true;touched.add('pain');syncPain()}}if(k){touched.add(k);e.target.classList.remove('ai');e.target.closest('.chips')?.classList.remove('ai')}if(k==='pain')syncPain();markDirty()}
 $('form').addEventListener('input',onEdit);$('form').addEventListener('change',e=>{if(e.target.type==='checkbox'||e.target.type==='radio')onEdit(e)});
 $('form').addEventListener('click',e=>{const c=e.target.closest('.sp');if(!c)return;
  const i=document.querySelector(`input[name="pain"][value="${c.dataset.p}"]`);i.checked=!i.checked;i.dispatchEvent(new Event('change',{bubbles:true}))});
@@ -535,13 +544,13 @@ $('clearTx').addEventListener('click',e=>{
  b.dataset.c=1;b.textContent='정말 지울까요?';setTimeout(()=>{b.textContent='기록 지우기';delete b.dataset.c},3000)});
 
 /* keyword auto-check (no internet, no cost) */
+const PTYPE={'굽힐 때':['굽힐 때','굽히면','숙일 때','숙이면','허리를 굽','허리 숙'],'젖힐 때':['젖힐 때','젖히면','뒤로 젖'],'비틀 때':['비틀','돌릴 때','돌리면'],'앉았다 일어날 때':['일어날 때','앉았다 일어','쪼그려'],'계단 오르내릴 때':['계단'],'오래 앉아 있을 때':['오래 앉','앉아 있으면','앉아있으면'],'팔을 들 때':['팔을 들','팔 들','손을 올리','팔을 올리'],'아침에 뻣뻣함':['아침에'],'운동 후':['운동하고 나서','운동 후','운동하면 아'],'저림·찌릿함':['저려','저림','저리','찌릿'],'뻐근함':['뻐근','결려','결리'],'찌르는 통증':['찌르는','콕콕','쑤시']};
 const SYN={
  source:{'네이버 지도':['네이버 지도','네이버지도','지도 보고','지도에서','플레이스'],'네이버 블로그':['블로그'],'인스타그램':['인스타'],'당근':['당근'],'광고지·전단':['전단','광고지','찌라시','팜플렛'],'현수막·간판':['현수막','간판'],'지인 소개':['소개로','소개받','친구가','지인'],'지나가다 방문':['지나가다','지나가면서','지나가는 길'],'기존 회원 재등록':['재등록','다시 등록','예전에 다녔']},
  purpose:{'건강 유지':['건강 유지','건강 관리','건강하게'],'기초 체력 향상':['체력'],'다이어트(지방 감소)':['다이어트','살 빼','살을 빼','감량','뱃살','체지방'],'근육량 증가':['근육량','벌크','근육 키','근육을 키','근력'],'재활':['재활'],'바디프로필':['바디프로필','바프'],'체형 교정':['체형 교정','자세 교정','교정']},
  bodytype:{'거북목':['거북목'],'라운드 숄더':['라운드 숄더','라운드숄더','어깨가 말','굽은 어깨'],'척추 측만':['측만'],'골반 불균형':['골반'],'어깨 불균형':['어깨 높이','어깨가 비대칭','어깨 불균형']},
  muscles:{'가슴':['가슴'],'팔':['팔뚝','팔 라인','팔살','이두','삼두'],'어깨':['어깨 라인','어깨 넓','어깨를 키'],'엉덩이':['엉덩이','힙업','힙'],'등':['등 근육','등살','광배'],'하체':['하체','허벅지','다리 라인'],'복부':['복부','뱃살','복근','배 나온','아랫배']},
  disease:{'심장 질환':['심장'],'고혈압':['고혈압','혈압'],'당뇨':['당뇨'],'천식':['천식'],'빈혈':['빈혈'],'갑상선 항진증':['항진'],'갑상선 저하증':['갑상선 저하','저하증','기능 저하','기능저하'],'골절':['골절','부러'],'골다공증':['골다공증'],'관절염':['관절염'],'디스크 질환':['디스크'],'요통':['요통','허리 통증','허리가 아'],'최근 수술':['수술']},
- painType:{'굽힐 때':['굽힐 때','굽히면','숙일 때','숙이면','허리를 굽','허리 숙'],'젖힐 때':['젖힐 때','젖히면','뒤로 젖'],'비틀 때':['비틀','돌릴 때','돌리면'],'앉았다 일어날 때':['일어날 때','앉았다 일어','쪼그려'],'계단 오르내릴 때':['계단'],'오래 앉아 있을 때':['오래 앉','앉아 있으면','앉아있으면'],'팔을 들 때':['팔을 들','팔 들','손을 올리','팔을 올리'],'아침에 뻣뻣함':['아침에'],'운동 후':['운동하고 나서','운동 후','운동하면 아'],'저림·찌릿함':['저려','저림','저리','찌릿'],'뻐근함':['뻐근','결려','결리'],'찌르는 통증':['찌르는','콕콕','쑤시']},
  pain:{'목':['목이 아','목 통증','목이 뻐근','목디스크'],'어깨':['어깨가 아','어깨 통증','오십견','어깨가 결'],'가슴':['가슴 통증'],'등 위쪽':['날개뼈','등이 아','등 통증'],'팔꿈치':['팔꿈치','엘보'],'손목':['손목'],'복부':['배가 아'],'허리':['허리가 아','허리 통증','허리 디스크','요통','허리가 안 좋'],'고관절':['고관절'],'엉덩이':['엉덩이가 아','골반 통증'],'허벅지 뒤':['햄스트링','허벅지 뒤'],'무릎':['무릎'],'종아리':['종아리'],'발목':['발목']},
 };
 const WEXP=[['1년 이상',/(\d+)\s*년\s*(넘게|이상|정도|째|동안)|몇 년/],['1년 미만',/(\d+|여덟|아홉|열)\s*개월/],['6개월 미만',/(두|세|네|다섯|[2-5])\s*(달|개월)/],['1개월 미만',/(\d+)\s*주\s*(정도|만|밖에)|한\s*달\s*(도|미만|안)/]];
@@ -558,6 +567,10 @@ $('aiBtn').addEventListener('click',()=>{
  put('gender',/여자|여성|어머님|엄마예요|주부/.test(T)?'여':/남자|남성|아버님/.test(T)?'남':'');
  if(!touched.has('ptExp')&&!getVal('ptExp')){if(/PT\s*(는|를)?\s*(처음|안 받아|안받아|받아본 적 없)/i.test(T))put('ptExp','무');else if(/PT\s*(받아|받았|해봤|해 봤)/i.test(T))put('ptExp','유')}
  if(!touched.has('weightExp')&&!getVal('weightExp')){if(/(웨이트|헬스).{0,8}(처음|해본 적 없|안 해봤)/.test(T))put('weightExp','없음');else{const m=WEXP.find(([,re])=>re.test(T));if(m&&/(웨이트|헬스|운동)/.test(T))put('weightExp',m[0])}}
+ if(!touched.has('painDetail')){const cur=getVal('painDetail');const sents=tx.split(/[.!?\n。]|[요다]\s/);
+  for(const part of getVal('pain')){const pw=[part,...(SYN.pain[part]||[])];const got=[];
+   for(const se of sents){if(!pw.some(w=>se.includes(w.replace(/가 아$|이 아$/,''))))continue;for(const [lab,ws] of Object.entries(PTYPE))if(ws.some(w=>se.includes(w))&&!got.includes(lab))got.push(lab)}
+   if(got.length&&!cur[part]){const el=document.querySelector(`input.pd[data-pd="${part}"]`);el.value=got.join(', ');el.classList.add('ai');n++}}}
  syncPain();
  if(!touched.has('guide')&&!getVal('guide')&&n){setVal('guide',makeGuide(getForm()));$('f_guide').classList.add('ai')}
  setTimeout(()=>document.querySelectorAll('.ai').forEach(e=>e.classList.remove('ai')),8000);
@@ -599,6 +612,7 @@ function makeGuide(f){
   D.push('가공식품과 단 음료 줄이고 물은 하루 1.5~2L.');
  }
  if(/야식|폭식|배달|라면|과자|음료|술/.test(f.diet||''))D.push(`식습관 메모(${f.diet.trim()})에 맞춰 바꿀 것 한 가지부터 정하기.`);
+ const PD=f.painDetail||{};const pdAll=Object.values(PD).join(' ');
  const knee=has('pain','무릎'),back=has('pain','허리'),sh=has('pain','어깨'),wr=has('pain','손목');
  const add=x=>{if(!E.includes(x))E.push(x)};
  if((has('purpose','다이어트(지방 감소)')&&cat!=='저체중')||cat==='비만'||cat==='과체중'){add('빠르게 걷기 30분, 주 5일');add(knee?'의자에 앉았다 일어나기 10회 × 3세트 (얕게)':'맨몸 스쿼트 15회 × 3세트');add('플랭크 20~30초 × 3세트')}
@@ -611,9 +625,9 @@ function makeGuide(f){
  if(back)add('버드독 10회 × 3세트');
  if(!E.length){add('빠르게 걷기 30분');add('맨몸 스쿼트 15회 × 3세트');add('힙 브릿지 15회 × 3세트')}
  if(knee)C.push('무릎 통증: 깊은 스쿼트, 점프, 런지는 빼고 통증 없는 범위에서만.');
- if(back)C.push('허리 통증'+(has('painType','굽힐 때')?'(굽힐 때 아픔)':'')+': 허리를 숙이는 동작, 윗몸일으키기, 숙여서 무거운 물건 들기 피하기.');
+ if(back)C.push('허리 통증'+(/굽|숙/.test(PD['허리']||'')?'(굽힐 때 아픔)':'')+': 허리를 숙이는 동작, 윗몸일으키기, 숙여서 무거운 물건 들기 피하기.');
  if(sh)C.push('어깨 통증: 팔을 머리 위로 드는 동작은 통증 없는 범위까지만.');
- if(has('painType','저림·찌릿함'))C.push('저림이나 찌릿함이 있어 운동 전에 진료를 받아 보도록 권하기.');
+ if(/저림|저려|저리|찌릿/.test(pdAll))C.push('저림이나 찌릿함이 있어 운동 전에 진료를 받아 보도록 권하기.');
  C.push('통증이 심해지면 바로 멈추고 트레이너에게 알리기.');
  return `[식단]\n${D.map(x=>'- '+x).join('\n')}\n[집에서 할 운동]\n${E.slice(0,6).map(x=>'- '+x).join('\n')}\n[주의]\n${C.map(x=>'- '+x).join('\n')}\n※ 상담 내용으로 만든 초안이에요. 트레이너가 확인하고 고친 뒤 회원에게 전달하세요.`;
 }
@@ -628,6 +642,7 @@ $('guideBtn').addEventListener('click',e=>{
 
 /* A4 print sheet */
 const J=v=>Array.isArray(v)?v.join(', '):(v||'');
+const painLines=f=>(f.pain||[]).map(p=>p+((f.painDetail||{})[p]?': '+f.painDetail[p]:''));
 const gCompact=t=>{const G=guideParts(t);const ks=Object.keys(G).filter(k=>G[k].length);return ks.length?ks.map(k=>`<span style="display:block"><b>${esc(k||'가이드')}</b> ${esc(G[k].join(' · '))}</span>`).join(''):br(t)};
 const br=v=>esc(v||'').replace(/\n/g,'<br>');
 const cbx=(on,t)=>`<span class="cb${on?' on':''}"><i></i>${esc(t)}</span>`;
@@ -638,7 +653,7 @@ const figFull=p=>`<svg viewBox="0 0 300 272" xmlns="http://www.w3.org/2000/svg">
 const figP=(cx,p)=>fig(cx).replace(/class="bd"/g,'fill="#CBD5E1"')+SPOTS.filter(s=>(cx<150?s[1]<150:s[1]>150)).map(([n,x,y])=>`<circle cx="${x}" cy="${y}" r="7" fill="${p.includes(n)?'#2563EB':'#ffffff'}" stroke="${p.includes(n)?'#2563EB':'#94A3B8'}" stroke-width="1.5"/>`).join('');
 function buildSheet(f){
  const p=f.pain||[];
- const memo=[['상담 요약',f.summary],['통증 양상',J(f.painType)],['통증 상세',f.painNote],['신체',[f.height&&'키 '+f.height+'cm',f.weight&&'체중 '+f.weight+'kg',f.bodyfat&&'체지방 '+f.bodyfat+'%'].filter(Boolean).join(' · ')],
+ const memo=[['상담 요약',f.summary],['통증',painLines(f).join(' / ')],['통증 메모',f.painNote],['신체',[f.height&&'키 '+f.height+'cm',f.weight&&'체중 '+f.weight+'kg',f.bodyfat&&'체지방 '+f.bodyfat+'%'].filter(Boolean).join(' · ')],
   ['생활',[f.job,f.sleep&&'수면 '+f.sleep,f.habit,f.diet&&'식습관 '+f.diet].filter(Boolean).join(' · ')],
   ['희망 PT',f.ptPlan],['예산',f.budget],['상담 결과',f.status],['망설이는 이유',f.concerns],['후속 조치',f.followup],['비고',f.memo],['식단·홈트',f.guide]].filter(([,v])=>v);
  return `<h1>PROFILE CARD</h1><div class="meta">상담일 ${esc(f.date||'')}${f.fc?' · 상담 '+esc(f.fc):''}${f.trainer?' · 담당 '+esc(f.trainer):''}</div>
@@ -659,7 +674,7 @@ function buildSheet(f){
   <div><div class="hd">신체 활동 및 병력</div>${list('disease',f,'two')}<div class="hd" style="border-top:1px solid #1E293B">비고</div>
    <div class="memo">${memo.map(([k,v])=>`<p><b>${k}</b> ${k==='식단·홈트'?gCompact(v):esc(v)}</p>`).join('')}</div></div>
   <div><div class="hd">통증 부위 체크</div><div class="fig">${figFull(p)}
-   <div class="pl">${p.length?esc(p.join(', ')):'통증 부위 없음'}</div></div></div>
+   <div class="pl">${p.length?painLines(f).map(esc).join('<br>'):'통증 부위 없음'}</div></div></div>
  </div>
  <div class="logo">${esc(S.center||'FitNote')}</div>${WM()}`;
 }
@@ -671,7 +686,7 @@ function buildSummary(f){
   ['운동 목적',withEtc(f,'purpose')],['체형',withEtc(f,'bodytype')],['목표 근육',withEtc(f,'muscles')],
   ['운동 계획',[f.days&&'주 '+f.days+'일',f.exTime,f.planEtc].filter(Boolean).join(' · ')],
   ['운동 경험',[f.weightExp&&'웨이트 '+f.weightExp,f.ptExp&&'PT '+f.ptExp+(f.ptExpDetail?' ('+f.ptExpDetail+')':''),f.otherExp].filter(Boolean).join(' · ')],
-  ['병력',withEtc(f,'disease')],['통증',[p.join(', '),J(f.painType),f.painNote].filter(Boolean).join(' · ')],
+  ['병력',withEtc(f,'disease')],['통증',[painLines(f).join('\n'),f.painNote].filter(Boolean).join('\n')],
   ['신체',[f.height&&'키 '+f.height+'cm',f.weight&&'체중 '+f.weight+'kg',f.bodyfat&&'체지방 '+f.bodyfat+'%'].filter(Boolean).join(' · ')],
   ['생활',[f.job,f.sleep&&'수면 '+f.sleep,f.habit,f.diet&&'식습관 '+f.diet].filter(Boolean).join(' · ')]];
  const res=[['상담 요약',f.summary],['희망 PT',f.ptPlan],['예산',f.budget],['상담 결과',f.status],['망설이는 이유',f.concerns],['후속 조치',f.followup],['메모',f.memo]];
@@ -692,7 +707,7 @@ function buildHandout(f){
  const li=a=>a.filter(Boolean).length?`<ul>${a.filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p style="margin:0;color:#94A3B8">상담 후 함께 정해요</p>';
  const goals=[...(f.purpose||[]),f.purposeEtc,...((f.muscles||[]).length?['집중 부위: '+f.muscles.join(', ')]:[])];
  const plan=[f.days&&'주 '+f.days+'회 운동',f.exTime&&'운동 시간: '+f.exTime,f.ptPlan&&'PT: '+f.ptPlan,f.planEtc];
- const care=[...(p.length?['통증 부위: '+p.join(', ')]:[]),...((f.painType||[]).length?['아픈 때: '+f.painType.join(', ')]:[]),...(G['주의']||[]),...((f.disease||[]).length?['건강 상태: '+f.disease.join(', ')]:[]),f.diseaseEtc];
+ const care=[...painLines(f),...(G['주의']||[]),...((f.disease||[]).length?['건강 상태: '+f.disease.join(', ')]:[]),f.diseaseEtc];
  return `<div class="hh"><div class="c">${esc(S.center||'FitNote')}</div><h1>${esc(f.name||'회원')}님의 운동 계획</h1><p>상담일 ${esc(f.date||'')}${f.trainer?' · 담당 트레이너 '+esc(f.trainer):''}</p></div>
  <div class="cards"><div class="cd"><h2>나의 목표</h2>${li(goals)}</div><div class="cd"><h2>운동 계획</h2>${li(plan)}</div></div>
  <div class="hmid"><div class="cd" style="display:flex;flex-direction:column"><h2>운동할 때 조심할 부분</h2>${li(care)}<p style="margin:8px 0 0;font-size:11px;color:#64748B">아프거나 불편하면 바로 트레이너에게 말해 주세요.</p></div>
