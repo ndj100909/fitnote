@@ -83,7 +83,7 @@ input.ai,textarea.ai,select.ai{background:var(--ai);border-color:var(--acc)}
 .etc{margin-top:8px}
 .pain{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:560px){.pain{grid-template-columns:minmax(0,1fr)}}
-.pain svg{width:100%;max-width:340px;display:block;margin:0 auto}
+.pain svg{width:100%;max-width:200px;display:block;margin:0 auto}
 .pain svg .bd{fill:var(--body)}
 .pain svg .sp{fill:var(--card);stroke:var(--mute);stroke-width:1.5;cursor:pointer}
 .pain svg .sp.on{fill:var(--acc);stroke:var(--acc)}
@@ -397,7 +397,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 function fieldHtml([k,l,ty,x,etc]){
  const id='f_'+k;let el;
  if(ty==='pd')return '';
- if(ty==='plist')return `<div class="f w"><span class="lb">${l}</span><p class="note" style="margin:0 0 6px">부위를 누르거나 오른쪽 칸에 어떻게 아픈지 적으면 체크돼요.</p><div class="plist" id="${id}" role="group" aria-label="${l}">${x.map(o=>`<div class="pr"><label class="chip"><input type="checkbox" name="${k}" data-k="${k}" value="${o}">${o}</label><input type="text" class="pd" data-pd="${o}" data-k="painDetail" aria-label="${o} 통증 양상" placeholder="어떻게 아픈지 (예: 굽힐 때 찌릿)"></div>`).join('')}</div></div>`;
+ if(ty==='plist')return `<div class="f w"><span class="lb">${l}</span><p class="note" style="margin:0 0 6px">부위를 누르거나 오른쪽 칸에 어떻게 아픈지 적으면 체크돼요.</p><div class="plist" id="${id}" role="group" aria-label="${l}">${x.map(o=>`<div class="pr"><label class="chip"><input type="checkbox" name="${k}" data-k="${k}" value="${o}">${o}</label><input type="text" class="pd" data-pd="${o}" data-k="painDetail" aria-label="${o} 통증 양상" placeholder="어떻게 아픈지"></div>`).join('')}</div></div>`;
  if(ty==='area')el=`<textarea id="${id}" data-k="${k}"></textarea>`;
  else if(ty==='sel')el=`<select id="${id}" data-k="${k}">${x.map(o=>`<option value="${o}">${o||'선택'}</option>`).join('')}</select>`;
  else if(ty==='chk'||ty==='radio')el=`<div class="chips" id="${id}" role="group"${l?` aria-label="${l}"`:''}>${x.map(o=>`<label class="chip${ty==='radio'?' r':''}"><input type="${ty==='chk'?'checkbox':'radio'}" name="${k}" data-k="${k}" value="${o}">${o}</label>`).join('')}</div>`
@@ -411,10 +411,10 @@ const SPOTS=[['목',75,44],['어깨',50,54],['어깨',100,54],['가슴',75,70],[
 const fig=cx=>`<circle class="bd" cx="${cx}" cy="24" r="14"/><rect class="bd" x="${cx-8}" y="36" width="16" height="12"/><rect class="bd" x="${cx-26}" y="46" width="52" height="88" rx="14"/>
  <path class="bd" d="M${cx-26} 50 L${cx-44} 104 L${cx-50} 156 L${cx-42} 158 L${cx-34} 108 L${cx-18} 66Z M${cx+26} 50 L${cx+44} 104 L${cx+50} 156 L${cx+42} 158 L${cx+34} 108 L${cx+18} 66Z"/>
  <path class="bd" d="M${cx-24} 124 L${cx-2} 124 L${cx-6} 196 L${cx-10} 248 L${cx-22} 248 L${cx-20} 196Z M${cx+24} 124 L${cx+2} 124 L${cx+6} 196 L${cx+10} 248 L${cx+22} 248 L${cx+20} 196Z"/>`;
-const LR=`<g class="lr"><text x="30" y="22">R</text><text x="120" y="22">L</text><text x="180" y="22">L</text><text x="270" y="22">R</text></g>`;
-const painSvg=`<svg viewBox="0 0 300 272" role="img" aria-label="통증 부위 그림, 점을 눌러 선택">${fig(75)}${fig(225)}
- ${SPOTS.map(([n,x,y])=>`<circle class="sp" data-p="${n}" cx="${x}" cy="${y}" r="7"><title>${n}</title></circle>`).join('')}
- <text x="75" y="268">앞</text><text x="225" y="268">뒤</text>${LR}</svg>`;
+const spC=f=>SPOTS.filter(([,x])=>f(x)).map(([n,x,y])=>`<circle class="sp" data-p="${n}" cx="${x}" cy="${y}" r="7"><title>${n}</title></circle>`).join('');
+const painSvg=`<svg viewBox="0 0 150 548" role="img" aria-label="통증 부위 그림, 위는 앞모습, 아래는 뒷모습. 점을 눌러 선택">
+ <g>${fig(75)}${spC(x=>x<150)}<text x="75" y="268">앞</text><g class="lr"><text x="30" y="22">R</text><text x="120" y="22">L</text></g></g>
+ <g transform="translate(-150 276)">${fig(225)}${spC(x=>x>150)}<text x="225" y="268">뒤</text><g class="lr"><text x="180" y="22">L</text><text x="270" y="22">R</text></g></g></svg>`;
 
 const blk=b=>`<div class="blk"><h3>${b.t}</h3><div class="in">${b.pain?`<div class="pain">${painSvg}<div class="grid">${b.f.map(fieldHtml).join('')}</div></div>`:`<div class="grid">${b.f.map(fieldHtml).join('')}</div>`}</div></div>`;
 $('form').innerHTML=BLOCKS.map(b=>b.row?`<div class="cols">${b.row.map(blk).join('')}</div>`:blk(b)).join('');
