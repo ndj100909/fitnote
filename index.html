@@ -24,7 +24,7 @@ header{background:var(--card);color:var(--ink);border-bottom:1px solid var(--lin
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 .top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;padding-block:28px 22px}
 h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02em}
-.top p{margin:8px 0 0;font-size:16px;max-width:560px}
+.top p{margin:8px 0 0;font-size:16px;max-width:none}
 .top .acts{display:flex;gap:8px;flex-wrap:wrap}
 .top .acts button{background:var(--card);color:var(--ink)}
 main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;padding:24px 0 40px}
@@ -104,7 +104,8 @@ input.ai,textarea.ai,select.ai{background:var(--ai);border-color:var(--acc)}
 .item .st{align-self:flex-start;font-size:13px;font-weight:700;border-radius:6px;padding:1px 8px;background:var(--soft);color:var(--ink)}
 .item .st.ok{background:var(--acc);color:#fff}
 .item.cur{border-color:var(--acc);border-width:2px}
-.empty{color:var(--mute)}
+.empty{color:var(--mute);grid-column:1/-1;margin:0;word-break:keep-all}
+.top p,.note,footer{word-break:keep-all}
 .top .acts button.prt{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 #printMsg{flex-basis:100%;text-align:end;font-size:14px;min-height:0;margin:0}
 #sheet{position:absolute;left:-10000px;top:0;width:794px;height:1123px;background:#fff;color:#1E293B;padding:34px 38px 26px;font:11px/1.45 "Noto Sans KR",sans-serif;display:flex;flex-direction:column;gap:10px;color-scheme:light;word-break:keep-all}
@@ -225,7 +226,7 @@ footer{background:var(--ink);color:var(--bg);font-size:14px;padding:18px 0}
   <div>
    <h1>Fit<span style="color:var(--acc)">Note</span></h1>
    <div id="centerName" class="cname" hidden></div>
-   <p>PT 상담 노트. 상담하면서 녹음 버튼만 누르세요. 음성 파일과 받아쓴 대화가 함께 남고, 대화 속 단어로 프로필 카드를 미리 체크해 줘요.</p>
+   <p>PT 상담 노트. 상담하면서 녹음 버튼만 누르세요.<br class="brk"> 음성 파일과 받아쓴 대화가 함께 남고, 대화 속 단어로 프로필 카드를 미리 체크해 줘요.</p>
   </div>
   <div class="acts">
    <button id="newBtn" type="button">새 상담</button>
